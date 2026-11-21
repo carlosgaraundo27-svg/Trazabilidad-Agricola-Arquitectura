@@ -1,0 +1,105 @@
+{
+  "trial": "D11 - Vencimiento real de 24 horas en Android y reactivación online",
+  "device": {
+    "serial": "AABHCP5323400409",
+    "model": "JDY-LX3",
+    "package": "org.trazabilidad.trazabilidad_android_b"
+  },
+  "anchor": {
+    "serverTime": "2026-11-20T14:29:42.446Z",
+    "expiresAtUtc": "2026-11-21T14:29:42.446Z",
+    "boot": 16,
+    "elapsedMsAtStart": 1439026,
+    "owner": "c1000000-0000-4000-8000-000000000001_c2000000-0000-4000-8000-000000000001",
+    "probeDraftId": "756baf92-713c-4b50-a75a-2f060d1a6652"
+  },
+  "offlineVerification": {
+    "phase": "verify-24h-offline",
+    "runId": "D11-boot16-offline-1",
+    "observedAt": "2026-11-21T23:30:13.642Z",
+    "status": "approved",
+    "boot": 16,
+    "elapsedMsAtVerification": 120268036,
+    "deltaElapsedMs": 118829010,
+    "deltaHours": 33.01,
+    "thresholdMs": 86400000,
+    "reverse3043": false,
+    "sameBoot": true,
+    "sameAnchor": true,
+    "confirmationBlocked": true,
+    "failureKind": "needsLogin",
+    "sqlitePreserved": {
+      "confirmedCaptures": 31,
+      "draftCaptures": 1,
+      "acceptedOutbox": 28,
+      "interventionOutbox": 3,
+      "localReceipts": 28,
+      "probeDraftId": "756baf92-713c-4b50-a75a-2f060d1a6652",
+      "probeDraftPhase": "draft",
+      "probeDraftPayload": "{\"parcelId\":\"c4000000-0000-4000-8000-000000000001\",\"harvestedAt\":\"2026-01-02T07:00:00-05:00\",\"quantity\":\"42.001\",\"unit\":\"kg\"}"
+    }
+  },
+  "onlineReactivationAndSync": {
+    "firstAttemptIncident": {
+      "runId": "D11-boot16-online-1",
+      "observedAt": "2026-11-21T23:33:02.839Z",
+      "status": "failed",
+      "error": "Bad state: Online authentication required",
+      "rootCause": "El proceso c-backend-fixture.js lanzado con Start-Process en la sesión previa de consola fue finalizado por el entorno al terminar ese comando; el puerto 3043 no estaba escuchando y la app permaneció en SessionState.offline conservando SQLite y el borrador intactos.",
+      "resolution": "Se inició tests/android/c-backend-fixture.js como proceso daemon persistente en 127.0.0.1:3043 y se ejecutó D11-boot16-online-2."
+    },
+    "phase": "verify-24h-online",
+    "runId": "D11-boot16-online-2",
+    "observedAt": "2026-11-21T23:35:41.074Z",
+    "status": "approved",
+    "id": "756baf92-713c-4b50-a75a-2f060d1a6652",
+    "payload": "{\"schemaVersion\":1,\"parcelId\":\"c4000000-0000-4000-8000-000000000001\",\"harvestedAt\":\"2026-01-02T12:00:00.000Z\",\"quantity\":\"42.001\",\"unit\":\"kg\"}",
+    "attempts": 1,
+    "reactivatedWindow": {
+      "serverTime": "2026-11-21T23:35:39.843Z",
+      "stamp": {
+        "boot": 16,
+        "elapsedMs": 120595072,
+        "process": "739fa72c-b100-4d37-a8ed-c76d3710f4fd"
+      },
+      "blocked": false
+    },
+    "clock": {
+      "boot": 16,
+      "elapsedMs": 120595892,
+      "process": "739fa72c-b100-4d37-a8ed-c76d3710f4fd"
+    },
+    "totalsBefore": {
+      "harvests": 31,
+      "prelots": 31,
+      "receipts": 31,
+      "audits": 31
+    },
+    "totalsAfter": {
+      "harvests": 32,
+      "prelots": 32,
+      "receipts": 32,
+      "audits": 32
+    },
+    "acceptedOnce": true,
+    "receipt": {
+      "clientCaptureId": "756baf92-713c-4b50-a75a-2f060d1a6652",
+      "preLotId": "81fc767f-d6aa-4398-af8a-c4f2de3cdb1b",
+      "harvestId": "3e3a138c-b289-422f-8599-7b8373009865",
+      "acceptedAt": "2026-11-21T23:35:40.180Z"
+    },
+    "sqliteAfterSync": {
+      "confirmedCaptures": 32,
+      "draftCaptures": 0,
+      "acceptedOutbox": 29,
+      "interventionOutbox": 3,
+      "localReceipts": 29,
+      "all31PriorConfirmedIdentical": true
+    },
+    "normalApkRestored": true
+  },
+  "remainingLimitations": [
+    "D12 (corte físico abrupto de energía) permanece pendiente y no se sustituye por terminación forzada.",
+    "El lote de 50 capturas pendientes en Android/SQLite real para EQ-02 permanece pendiente (el ensayo sync50 del servidor usa cola en RAM)."
+  ]
+}

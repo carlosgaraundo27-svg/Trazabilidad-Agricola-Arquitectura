@@ -266,6 +266,7 @@ void main() {
       'verify-reboot-offline',
       'verify-reboot-online',
       'verify-24h-offline',
+      'verify-24h-online',
     ].contains(phase)) {
       await runPhysicalCase(c, phase);
     } else {

@@ -179,5 +179,76 @@ Future<Map<String, dynamic>> runPhysicalCase(
     await physicalWrite('24h-verified', result);
     return result;
   }
+  if (phase == 'verify-24h-online') {
+    final old = await physicalRead('24h');
+    final verified = await physicalRead('24h-verified');
+    requireD(
+      verified['confirmationBlocked'] == true &&
+          verified['sameAnchor'] == true,
+      'Offline 24h expiration must be verified before online reactivation',
+    );
+    final probeId = old['probeId'] as String;
+    await c.login(
+      'campo-c@example.test',
+      const String.fromEnvironment('TEST_PASSWORD'),
+    );
+    await c.pause();
+    requireD(
+      c.session.state == SessionState.online,
+      'Online authentication required',
+    );
+    requireD(
+      await c.canConfirm(),
+      'Online reauthentication must reactivate confirmation window',
+    );
+    final oldServerTime =
+        DateTime.parse(old['window']['serverTime'] as String).toUtc();
+    requireD(
+      c.profile!.window.serverTime.isAfter(oldServerTime),
+      'Reactivated window must advance serverTime anchor',
+    );
+    await c.confirm(probeId);
+    final confirmedPayload =
+        c.rows.singleWhere((r) => r.id == probeId).payload;
+    requireD(
+      confirmedPayload != null && confirmedPayload.contains('42.001'),
+      'Confirmed payload must preserve draft content',
+    );
+    c.foreground = true;
+    await c.synchronize();
+    await c.pause();
+    final row = c.rows.singleWhere((r) => r.id == probeId);
+    requireD(
+      row.state == 'accepted' &&
+          row.attempts == 1 &&
+          row.payload == confirmedPayload,
+      'Synchronized row must preserve UUID, payload and single attempt',
+    );
+    final receipt = await physicalRemote(c, '/__fixture/counts/${row.id}');
+    requireD(
+      (receipt['rows'] as List).length == 1 &&
+          receipt['rows'][0]['audits'] == 1,
+      'Single receipt and audit in backend',
+    );
+    final totals = await physicalRemote(c, '/__fixture/totals');
+    for (final key in ['harvests', 'prelots', 'receipts', 'audits']) {
+      requireD(
+        totals[key] == (old['totals'][key] as int) + 1,
+        'Single independent $key increment without duplicates',
+      );
+    }
+    final result = {
+      'id': row.id,
+      'payload': row.payload,
+      'attempts': row.attempts,
+      'reactivatedWindow': c.profile!.window.toJson(),
+      'clock': (await c.clock.now()).toJson(),
+      'totalsBefore': old['totals'],
+      'totalsAfter': totals,
+      'acceptedOnce': true,
+    };
+    await physicalWrite('24h-online-verified', result);
+    return result;
+  }
   throw ArgumentError('Unknown physical phase');
 }

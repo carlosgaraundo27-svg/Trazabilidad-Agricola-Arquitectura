@@ -16,6 +16,7 @@ Preparación de entrega de Trazabilidad y Gestión Comercial de Palta Hass. Cort
 10. [Mediciones ejecutadas de PostgreSQL, Redis, k6 y sync50](mediciones-ejecutadas.md).
 11. [Capacidad separada de abuso, proxy/IP y permisos](capacidad-y-permisos.md).
 12. [Resultados nuevos:2.000 VU, permisos y recuperación Redis](resultados-capacidad.md).
+13. [Matriz de trazabilidad extremo a extremo](matriz-trazabilidad-extremo-a-extremo.md): RF/RNF, historia, atributo, EQ, prueba, resultado, evidencia y SHA.
 
 | Entregable oficial | Enlace directo |
 | --- | --- |

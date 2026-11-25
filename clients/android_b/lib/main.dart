@@ -16,7 +16,10 @@ void main() {
 }
 
 ({SessionController session, SqliteWorkspace workspace}) configuredSession() {
-  const configured = String.fromEnvironment('API_ORIGIN');
+  const configured = String.fromEnvironment(
+    'API_ORIGIN',
+    defaultValue: 'http://localhost:3000',
+  );
   final origin = Uri.parse(configured);
   Destination(origin);
   const ca = String.fromEnvironment('DEBUG_CA_BASE64');

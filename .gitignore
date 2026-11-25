@@ -31,3 +31,8 @@ coverage/
 .scannerwork/
 __pycache__/
 *.pyc
+
+# Respaldos, dumps SQL y configuracion local Android
+migration_backup/
+*.sql
+clients/android_b/android/local.properties

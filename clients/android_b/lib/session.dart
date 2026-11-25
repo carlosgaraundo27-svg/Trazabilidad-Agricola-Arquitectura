@@ -45,21 +45,24 @@ class Identity {
 }
 
 class Destination {
+  static const _localHosts = {'localhost', '127.0.0.1', '10.0.2.2'};
+  static bool isLocalHttp(Uri uri) =>
+      uri.scheme == 'http' && _localHosts.contains(uri.host);
   final Uri origin;
   Destination(this.origin) {
-    if (origin.scheme != 'https' ||
+    if ((origin.scheme != 'https' && !isLocalHttp(origin)) ||
         origin.host.isEmpty ||
         origin.userInfo.isNotEmpty ||
         origin.hasQuery ||
         origin.hasFragment ||
         !['', '/'].contains(origin.path)) {
       throw ArgumentError(
-        'Se requiere un origen HTTPS sin ruta ni credenciales.',
+        'Se requiere un origen HTTPS (o HTTP local) sin ruta ni credenciales.',
       );
     }
   }
   bool allow(Uri uri) =>
-      uri.scheme == 'https' &&
+      uri.scheme == origin.scheme &&
       uri.host == origin.host &&
       uri.port == origin.port &&
       uri.userInfo.isEmpty &&
@@ -85,7 +88,7 @@ class Credential {
     final age = cookie.maxAge;
     if (cookie.name != 'session' ||
         cookie.value.isEmpty ||
-        !cookie.secure ||
+        (!Destination.isLocalHttp(origin) && !cookie.secure) ||
         !cookie.httpOnly ||
         cookie.sameSite != SameSite.strict ||
         cookie.domain != null ||

@@ -27,6 +27,196 @@ const shipmentTone = {
   cancelled: "danger",
 };
 
+export function LogisticsDataView({
+  centerId,
+  data,
+  actions,
+  disabled,
+  entries,
+  filteredEntries,
+  entryQuery,
+  setEntryQuery,
+  entryDisp,
+  setEntryDisp,
+  entryStatusOptions,
+  shipments,
+  filteredShipments,
+  shipQuery,
+  setShipQuery,
+  shipState,
+  setShipState,
+  shipStatusOptions,
+  offset,
+  onCommand,
+  onLoad,
+  onChangePage,
+}) {
+  return (
+    <>
+      <div className="logistics-layout">
+        {actions.includes("inventory:admit") && (
+          <AdmissionForm
+            key={centerId}
+            lots={data.lots}
+            busy={disabled}
+            onCommand={onCommand}
+          />
+        )}
+        <div>
+          {actions.includes("inventory:read") && (
+            <section>
+              <h2>
+                Existencias en el centro{" "}
+                <span className="count">{entries.length}</span>
+              </h2>
+              {entries.length > 0 && (
+                <FilterBar
+                  searchId="inventory-search"
+                  searchLabel="Buscar existencias"
+                  placeholder="Buscar por código de lote, ID de existencia o disposición…"
+                  query={entryQuery}
+                  onQueryChange={setEntryQuery}
+                  statusId="inventory-status-filter"
+                  statusLabel="Disposición"
+                  statusValue={entryDisp}
+                  onStatusChange={setEntryDisp}
+                  statusOptions={entryStatusOptions}
+                  totalCount={entries.length}
+                  filteredCount={filteredEntries.length}
+                  itemLabel="existencias"
+                />
+              )}
+              {!entries.length ? (
+                <p className="muted">
+                  No hay entradas de inventario en esta página.
+                </p>
+              ) : !filteredEntries.length ? (
+                <p className="muted">
+                  No hay existencias que coincidan con tu búsqueda.
+                </p>
+              ) : (
+                <ul>
+                  {filteredEntries.map((e) => {
+                    const dMeta = dispositionMeta[e.disposition] ?? {
+                      listLabel: `Disposición: ${e.disposition}`,
+                      tone: "neutral",
+                    };
+                    return (
+                      <li key={e.id}>
+                        <div className="receipt-heading">
+                          <strong>Lote {e.lotId}</strong>
+                          <span className={`badge tone-${dMeta.tone}`}>
+                            {dMeta.listLabel}
+                          </span>
+                        </div>
+                        <span>
+                          {e.onHandKg} kg en centro · {e.reservedKg} kg
+                          reservados
+                        </span>
+                        <div className="action-row">
+                          <button
+                            type="button"
+                            className="secondary"
+                            disabled={disabled}
+                            onClick={() => onLoad("entry", e.id)}
+                          >
+                            Consultar inventario
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
+          {actions.includes("shipment:read") && (
+            <section>
+              <h2>
+                Despachos del centro{" "}
+                <span className="count">{shipments.length}</span>
+              </h2>
+              {shipments.length > 0 && (
+                <FilterBar
+                  searchId="shipment-search"
+                  searchLabel="Buscar despachos"
+                  placeholder="Buscar por código de lote o despacho…"
+                  query={shipQuery}
+                  onQueryChange={setShipQuery}
+                  statusId="shipment-status-filter"
+                  statusLabel="Estado del despacho"
+                  statusValue={shipState}
+                  onStatusChange={setShipState}
+                  statusOptions={shipStatusOptions}
+                  totalCount={shipments.length}
+                  filteredCount={filteredShipments.length}
+                  itemLabel="despachos"
+                />
+              )}
+              {!shipments.length ? (
+                <p className="muted">No hay despachos en esta página.</p>
+              ) : !filteredShipments.length ? (
+                <p className="muted">
+                  No hay despachos que coincidan con tu búsqueda.
+                </p>
+              ) : (
+                <ul>
+                  {filteredShipments.map((s) => (
+                    <li key={s.id} data-testid="shipment-row">
+                      <div className="receipt-heading">
+                        <strong>Lote {s.lotId}</strong>
+                        <span
+                          className={`badge tone-${shipmentTone[s.state] ?? "neutral"}`}
+                        >
+                          {s.quantityKg} kg · {shipmentStates[s.state]}
+                        </span>
+                      </div>
+                      <div className="action-row">
+                        <button
+                          type="button"
+                          className="secondary"
+                          disabled={disabled}
+                          onClick={() => onLoad("shipment", s.id)}
+                        >
+                          Consultar despacho
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+      <nav className="pagination" aria-label="Páginas de logística">
+        <button
+          type="button"
+          className="secondary"
+          disabled={disabled || offset === 0}
+          onClick={() => onChangePage(offset - 100)}
+        >
+          Página anterior
+        </button>
+        <span className="muted">Página {offset / 100 + 1}</span>
+        <button
+          type="button"
+          className="secondary"
+          disabled={
+            disabled ||
+            ![data.lots, data.entries, data.shipments].some(
+              (rows) => rows.length === 100,
+            )
+          }
+          onClick={() => onChangePage(offset + 100)}
+        >
+          Página siguiente
+        </button>
+      </nav>
+    </>
+  );
+}
+
 export function Logistics({ centers }) {
   const {
     centerId,
@@ -183,168 +373,30 @@ export function Logistics({ centers }) {
         />
       )}
       {data && (
-        <>
-          <div className="logistics-layout">
-            {actions.includes("inventory:admit") && (
-              <AdmissionForm
-                key={centerId}
-                lots={data.lots}
-                busy={disabled}
-                onCommand={command}
-              />
-            )}
-            <div>
-              {actions.includes("inventory:read") && (
-                <section>
-                  <h2>
-                    Existencias en el centro{" "}
-                    <span className="count">{entries.length}</span>
-                  </h2>
-                  {entries.length > 0 && (
-                    <FilterBar
-                      searchId="inventory-search"
-                      searchLabel="Buscar existencias"
-                      placeholder="Buscar por código de lote, ID de existencia o disposición…"
-                      query={entryQuery}
-                      onQueryChange={setEntryQuery}
-                      statusId="inventory-status-filter"
-                      statusLabel="Disposición"
-                      statusValue={entryDisp}
-                      onStatusChange={setEntryDisp}
-                      statusOptions={entryStatusOptions}
-                      totalCount={entries.length}
-                      filteredCount={filteredEntries.length}
-                      itemLabel="existencias"
-                    />
-                  )}
-                  {!entries.length ? (
-                    <p className="muted">
-                      No hay entradas de inventario en esta página.
-                    </p>
-                  ) : !filteredEntries.length ? (
-                    <p className="muted">
-                      No hay existencias que coincidan con tu búsqueda.
-                    </p>
-                  ) : (
-                    <ul>
-                      {filteredEntries.map((e) => {
-                        const dMeta = dispositionMeta[e.disposition] ?? {
-                          listLabel: `Disposición: ${e.disposition}`,
-                          tone: "neutral",
-                        };
-                        return (
-                          <li key={e.id}>
-                            <div className="receipt-heading">
-                              <strong>Lote {e.lotId}</strong>
-                              <span className={`badge tone-${dMeta.tone}`}>
-                                {dMeta.listLabel}
-                              </span>
-                            </div>
-                            <span>
-                              {e.onHandKg} kg en centro · {e.reservedKg} kg
-                              reservados
-                            </span>
-                            <div className="action-row">
-                              <button
-                                type="button"
-                                className="secondary"
-                                disabled={disabled}
-                                onClick={() => load("entry", e.id)}
-                              >
-                                Consultar inventario
-                              </button>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </section>
-              )}
-              {actions.includes("shipment:read") && (
-                <section>
-                  <h2>
-                    Despachos del centro{" "}
-                    <span className="count">{shipments.length}</span>
-                  </h2>
-                  {shipments.length > 0 && (
-                    <FilterBar
-                      searchId="shipment-search"
-                      searchLabel="Buscar despachos"
-                      placeholder="Buscar por código de lote o despacho…"
-                      query={shipQuery}
-                      onQueryChange={setShipQuery}
-                      statusId="shipment-status-filter"
-                      statusLabel="Estado del despacho"
-                      statusValue={shipState}
-                      onStatusChange={setShipState}
-                      statusOptions={shipStatusOptions}
-                      totalCount={shipments.length}
-                      filteredCount={filteredShipments.length}
-                      itemLabel="despachos"
-                    />
-                  )}
-                  {!shipments.length ? (
-                    <p className="muted">No hay despachos en esta página.</p>
-                  ) : !filteredShipments.length ? (
-                    <p className="muted">
-                      No hay despachos que coincidan con tu búsqueda.
-                    </p>
-                  ) : (
-                    <ul>
-                      {filteredShipments.map((s) => (
-                        <li key={s.id} data-testid="shipment-row">
-                          <div className="receipt-heading">
-                            <strong>Lote {s.lotId}</strong>
-                            <span
-                              className={`badge tone-${shipmentTone[s.state] ?? "neutral"}`}
-                            >
-                              {s.quantityKg} kg · {shipmentStates[s.state]}
-                            </span>
-                          </div>
-                          <div className="action-row">
-                            <button
-                              type="button"
-                              className="secondary"
-                              disabled={disabled}
-                              onClick={() => load("shipment", s.id)}
-                            >
-                              Consultar despacho
-                            </button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              )}
-            </div>
-          </div>
-          <nav className="pagination" aria-label="Páginas de logística">
-            <button
-              type="button"
-              className="secondary"
-              disabled={disabled || offset === 0}
-              onClick={() => changePage(offset - 100)}
-            >
-              Página anterior
-            </button>
-            <span className="muted">Página {offset / 100 + 1}</span>
-            <button
-              type="button"
-              className="secondary"
-              disabled={
-                disabled ||
-                ![data.lots, data.entries, data.shipments].some(
-                  (rows) => rows.length === 100,
-                )
-              }
-              onClick={() => changePage(offset + 100)}
-            >
-              Página siguiente
-            </button>
-          </nav>
-        </>
+        <LogisticsDataView
+          centerId={centerId}
+          data={data}
+          actions={actions}
+          disabled={disabled}
+          entries={entries}
+          filteredEntries={filteredEntries}
+          entryQuery={entryQuery}
+          setEntryQuery={setEntryQuery}
+          entryDisp={entryDisp}
+          setEntryDisp={setEntryDisp}
+          entryStatusOptions={entryStatusOptions}
+          shipments={shipments}
+          filteredShipments={filteredShipments}
+          shipQuery={shipQuery}
+          setShipQuery={setShipQuery}
+          shipState={shipState}
+          setShipState={setShipState}
+          shipStatusOptions={shipStatusOptions}
+          offset={offset}
+          onCommand={command}
+          onLoad={load}
+          onChangePage={changePage}
+        />
       )}
       {history && (
         <LogisticsHistory

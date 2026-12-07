@@ -74,7 +74,7 @@ export function ReceiptForm({ origins, busy, onReceive }) {
           </p>
         )}
         <label>
-          Referencia de recepción
+          <span>Referencia de recepción</span>
           <input
             name="reference"
             maxLength={120}

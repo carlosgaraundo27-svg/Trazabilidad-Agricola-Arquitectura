@@ -17,7 +17,7 @@ import { performLogout } from "./sessionState.js";
 import { parseDateTimeToIso } from "./measurements/dateValidation.js";
 import heroCampoUrl from "./assets/hero-campo.jpg";
 
-function Field({ label, hint, ...props }) {
+export function Field({ label, hint, ...props }) {
   return (
     <div className="field-group">
       <label>
@@ -29,7 +29,7 @@ function Field({ label, hint, ...props }) {
   );
 }
 
-function Select({ label, hint, children, ...props }) {
+export function Select({ label, hint, children, ...props }) {
   return (
     <div className="field-group">
       <label>
@@ -44,7 +44,7 @@ function Select({ label, hint, children, ...props }) {
   );
 }
 
-function Login({ onLogin }) {
+export function Login({ onLogin }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [showPassword, setShowPassword] = useState(false);
@@ -235,7 +235,7 @@ function Login({ onLogin }) {
   );
 }
 
-function Admin() {
+export function Admin() {
   const [producers, setProducers] = useState([]),
     [parcels, setParcels] = useState([]),
     [error, setError] = useState(""),
@@ -497,7 +497,7 @@ const PRELOT_STATUS_LABELS = {
   registrado: { label: "Registrado", tone: "success" },
 };
 
-function Harvest() {
+export function Harvest() {
   const [producers, setProducers] = useState([]),
     [parcels, setParcels] = useState([]),
     [lots, setLots] = useState([]),
@@ -836,7 +836,7 @@ function Harvest() {
   );
 }
 
-function App() {
+export function App() {
   const [session, setCurrentSession] = useState(null),
     [loading, setLoading] = useState(true),
     [loggingOut, setLoggingOut] = useState(false),
@@ -967,7 +967,11 @@ function App() {
   );
 }
 
-const publicPath = /^\/q\/([^/]+)$/.exec(window.location.pathname);
-createRoot(document.getElementById("root")).render(
-  publicPath ? <PublicPage id={publicPath[1]} /> : <App />,
-);
+const rootElement =
+  typeof document !== "undefined" ? document.getElementById("root") : null;
+if (rootElement) {
+  const publicPath = /^\/q\/([^/]+)$/.exec(window.location.pathname);
+  createRoot(rootElement).render(
+    publicPath ? <PublicPage id={publicPath[1]} /> : <App />,
+  );
+}

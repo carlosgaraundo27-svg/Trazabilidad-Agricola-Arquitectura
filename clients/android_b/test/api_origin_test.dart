@@ -595,5 +595,52 @@ void main() {
         expect(find.text('Iniciar sesion'), findsNothing);
       },
     );
+
+    test(
+      'Manifiestos Android bloquean backup y cleartext global y confinan HTTP local a debug',
+      () {
+        final mainManifest = File(
+          'android/app/src/main/AndroidManifest.xml',
+        ).readAsStringSync();
+        final debugManifest = File(
+          'android/app/src/debug/AndroidManifest.xml',
+        ).readAsStringSync();
+        final debugNetConfig = File(
+          'android/app/src/debug/res/xml/network_security_config_debug.xml',
+        ).readAsStringSync();
+
+        expect(mainManifest, contains('android:allowBackup="false"'));
+        expect(mainManifest, contains('android:usesCleartextTraffic="false"'));
+        expect(mainManifest, isNot(contains('usesCleartextTraffic="true"')));
+        expect(mainManifest, isNot(contains('network_security_config_debug')));
+
+        expect(debugManifest, contains('android:allowBackup="false"'));
+        expect(debugManifest, contains('android:usesCleartextTraffic="false"'));
+        expect(debugManifest, isNot(contains('usesCleartextTraffic="true"')));
+        expect(
+          debugManifest,
+          contains(
+            'android:networkSecurityConfig="@xml/network_security_config_debug"',
+          ),
+        );
+
+        expect(
+          debugNetConfig,
+          contains('<base-config cleartextTrafficPermitted="false" />'),
+        );
+        expect(
+          debugNetConfig,
+          contains('<domain includeSubdomains="false">10.0.2.2</domain>'),
+        );
+        expect(
+          debugNetConfig,
+          contains('<domain includeSubdomains="false">127.0.0.1</domain>'),
+        );
+        expect(
+          debugNetConfig,
+          contains('<domain includeSubdomains="false">localhost</domain>'),
+        );
+      },
+    );
   });
 }

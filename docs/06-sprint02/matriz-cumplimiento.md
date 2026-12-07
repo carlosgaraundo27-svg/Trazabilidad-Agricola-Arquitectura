@@ -74,3 +74,10 @@ Evidencia consolidada sin sobrescribir los cortes históricos `C`, `S` ni `L`: [
 | **14** | Código fuente y base de datos en GitHub | **Cumplido parcialmente** | Código, migraciones 001–008 y seeds versionados sin secretos; rama `chore/preparacion-sprint02` con cambios locales pendientes de commit/fusión autorizados. |
 | **15** | Informe final | **Cumplido** | Consolidado en [INFORME_SUSTENTACION_DOCENTE_SPRINT_2.md](../../INFORME_SUSTENTACION_DOCENTE_SPRINT_2.md) con trazabilidad de evidencias y límites. |
 | **16** | Presentación y dominio del tema | **Pendiente** | Sujeto a sustentación oral y defensa personal del estudiante ante la docente. |
+
+---
+
+## Actualización Fase 19 — Remediación local de Quality Gate SonarCloud (07/12/2026, sobre `3028f842`)
+
+- **Diagnóstico remoto sobre `3028f842` (Run `47744228795` / Check `146389503174`):** `jest`, `verify`, `compose` y `laboratory` aprobaron; `sonar` falló por New Code Coverage `67.6 % < 80 %`, Security Rating `C` (`xml:S6358`, `xml:S5332` en `src/debug/AndroidManifest.xml`) y Reliability Rating `C` (`javascript:S9383` en `PublicationAdmin.jsx`, `javascript:S8786` x2 en `displayFormat.js`, `javascript:S6772` en `ReceiptForm.jsx`).
+- **Remediación local aplicada (sin commit/push, sin supresiones ni exclusiones):** corrección raíz de las 6 incidencias de seguridad/confiabilidad, ampliación real de `jest.config.js` a `web/**/*.{js,jsx}` con `17` nuevas pruebas Jest (`11/11` suites · `117/117` aprobadas en PG 18 efímero), `+1` prueba de manifiestos Android en Flutter (`40/40`), `77/77` `node:test`, `8/8` OpenAPI y `18/18` Playwright E2E aprobadas. Cobertura proyectada en código nuevo: **84.35 %** (pendiente de verificación oficial de SonarCloud en GitHub Actions tras autorización de publicación). Detalle en [FASE_19_REMEDIACION_SONAR.md](FASE_19_REMEDIACION_SONAR.md).

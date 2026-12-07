@@ -34,12 +34,15 @@ export function formatProducerName(name) {
   const trimmed = name.trim();
   const key = trimmed.toLowerCase();
   if (EXACT_PRODUCERS.has(key)) return EXACT_PRODUCERS.get(key);
-  if (/^productor(?:a)?\s+fictici[oa]\s+(.+)$/i.test(trimmed)) {
-    const suffix = trimmed.replace(/^productor(?:a)?\s+fictici[oa]\s+/i, "");
-    return `Fundo San Antonio · ${suffix}`;
-  }
-  if (/^productor(?:a)?\s+fictici[oa]$/i.test(trimmed)) {
-    return "Agrícola Valle Sagrado";
+  const tokens = trimmed.split(/\s+/);
+  const first = tokens[0]?.toLowerCase();
+  const second = tokens[1]?.toLowerCase();
+  if (
+    (first === "productor" || first === "productora") &&
+    (second === "ficticio" || second === "ficticia")
+  ) {
+    if (tokens.length === 2) return "Agrícola Valle Sagrado";
+    return `Fundo San Antonio · ${tokens.slice(2).join(" ")}`;
   }
   return trimmed;
 }
@@ -49,12 +52,14 @@ export function formatParcelName(name) {
   const trimmed = name.trim();
   const key = trimmed.toLowerCase();
   if (EXACT_PARCELS.has(key)) return EXACT_PARCELS.get(key);
-  if (/^parcela\s+ficticia\s+(.+)$/i.test(trimmed)) {
-    const suffix = trimmed.replace(/^parcela\s+ficticia\s+/i, "");
+  const tokens = trimmed.split(/\s+/);
+  if (
+    tokens[0]?.toLowerCase() === "parcela" &&
+    tokens[1]?.toLowerCase() === "ficticia"
+  ) {
+    if (tokens.length === 2) return "Parcela Los Laureles - Sector A";
+    const suffix = tokens.slice(2).join(" ");
     return `Parcela Los Laureles - Sector ${suffix.slice(0, 6).toUpperCase()}`;
-  }
-  if (/^parcela\s+ficticia$/i.test(trimmed)) {
-    return "Parcela Los Laureles - Sector A";
   }
   return trimmed;
 }

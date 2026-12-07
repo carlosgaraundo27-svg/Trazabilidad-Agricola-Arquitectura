@@ -17,6 +17,7 @@ Preparación de entrega de Trazabilidad y Gestión Comercial de Palta Hass. Cort
 11. [Capacidad separada de abuso, proxy/IP y permisos](capacidad-y-permisos.md).
 12. [Resultados nuevos:2.000 VU, permisos y recuperación Redis](resultados-capacidad.md).
 13. [Matriz de trazabilidad extremo a extremo](matriz-trazabilidad-extremo-a-extremo.md): RF/RNF, historia, atributo, EQ, prueba, resultado, evidencia y SHA.
+14. [Remediación de Quality Gate SonarCloud (Fase 19)](FASE_19_REMEDIACION_SONAR.md): diagnóstico de `3028f842`, corrección de Security/Reliability Rating y ampliación real de pruebas/cobertura `web/` en Jest (pendiente de reanálisis remoto tras push).
 
 | Entregable oficial | Enlace directo |
 | --- | --- |

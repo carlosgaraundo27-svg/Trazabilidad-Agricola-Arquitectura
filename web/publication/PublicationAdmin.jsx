@@ -11,6 +11,159 @@ const PUB_STATES = {
   withdrawn: { label: "Retirado", tone: "danger" },
 };
 
+export function PublicationListView({
+  lots,
+  loadingList,
+  error,
+  busy,
+  pending,
+  query,
+  onQueryChange,
+  statusFilter,
+  onStatusChange,
+  statusOptions,
+  filteredLots,
+  pagination,
+  onRefresh,
+  onSelectLot,
+  onChangeOffset,
+}) {
+  const lotItems = lots ?? [];
+  return (
+    <>
+      <div className="action-row" style={{ marginBottom: "1rem" }}>
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy || loadingList || !!pending}
+          onClick={onRefresh}
+        >
+          Actualizar lotes
+        </button>
+      </div>
+      {loadingList && lots === null && !error && (
+        <output>Consultando lotes…</output>
+      )}
+      {lotItems.length > 0 && (
+        <FilterBar
+          searchId="pub-lot-search"
+          searchLabel="Buscar lotes de publicación"
+          placeholder="Buscar por código público o identificador de lote…"
+          query={query}
+          onQueryChange={onQueryChange}
+          statusId="pub-status-filter"
+          statusLabel="Estado de publicación"
+          statusValue={statusFilter}
+          onStatusChange={onStatusChange}
+          statusOptions={statusOptions}
+          totalCount={lotItems.length}
+          filteredCount={filteredLots.length}
+          itemLabel="lotes"
+        />
+      )}
+      {!loadingList && lots?.length === 0 && (
+        <p className="muted">No hay lotes en esta página.</p>
+      )}
+      {lotItems.length > 0 && !filteredLots.length ? (
+        <p className="muted">
+          No hay lotes que coincidan con los filtros seleccionados.
+        </p>
+      ) : (
+        <ul className="lot-list">
+          {filteredLots.map((l) => {
+            const st = PUB_STATES[l.state] ?? {
+              label: l.state,
+              tone: "neutral",
+            };
+            return (
+              <li key={l.id}>
+                <div className="receipt-heading">
+                  <h3>{l.lotCode ?? l.id}</h3>
+                  <span className={`state-label tone-${st.tone}`}>
+                    {st.label}
+                  </span>
+                </div>
+                <small>{l.id}</small>
+                <div className="action-row">
+                  <button
+                    type="button"
+                    disabled={busy || loadingList || !!pending}
+                    onClick={() => onSelectLot(l.id)}
+                  >
+                    Administrar {l.id}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="pagination">
+        <button
+          type="button"
+          className="secondary"
+          disabled={!pagination.canPrev}
+          onClick={() => onChangeOffset(pagination.prevOffset)}
+        >
+          Página anterior
+        </button>
+        <span className="muted">Página {pagination.page}</span>
+        <button
+          type="button"
+          className="secondary"
+          disabled={!pagination.canNext}
+          onClick={() => onChangeOffset(pagination.nextOffset)}
+        >
+          Página siguiente
+        </button>
+      </div>
+    </>
+  );
+}
+
+export function PublicationDetailView({
+  item,
+  actions,
+  busy,
+  pending,
+  onBack,
+  onCommand,
+  onReloadCurrent,
+}) {
+  return (
+    <>
+      <div className="action-row" style={{ marginBottom: "1rem" }}>
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy || !!pending}
+          onClick={onBack}
+        >
+          Volver a lotes
+        </button>
+      </div>
+      <h3>Lote {item.lotId}</h3>
+      <PublicationEditor
+        item={item}
+        actions={actions}
+        busy={busy}
+        pending={pending}
+        onCommand={onCommand}
+      />
+      <div className="action-row">
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy || !!pending}
+          onClick={onReloadCurrent}
+        >
+          Consultar versión actual
+        </button>
+      </div>
+    </>
+  );
+}
+
 export function PublicationAdmin({ centers }) {
   const [centerId, setCenterId] = useState(centers[0].id),
     [lots, setLots] = useState(null),
@@ -98,7 +251,7 @@ export function PublicationAdmin({ centers }) {
     setPending(null);
     setError("");
     if (item?.lotId) {
-      load(item.lotId);
+      void load(item.lotId);
     } else {
       setRevision((n) => n + 1);
     }
@@ -187,138 +340,46 @@ export function PublicationAdmin({ centers }) {
         </output>
       )}
       {!item ? (
-        <>
-          <div className="action-row" style={{ marginBottom: "1rem" }}>
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy || loadingList || !!pending}
-              onClick={() => setRevision((n) => n + 1)}
-            >
-              Actualizar lotes
-            </button>
-          </div>
-          {loadingList && lots === null && !error && (
-            <output>Consultando lotes…</output>
-          )}
-          {lotItems.length > 0 && (
-            <FilterBar
-              searchId="pub-lot-search"
-              searchLabel="Buscar lotes de publicación"
-              placeholder="Buscar por código público o identificador de lote…"
-              query={query}
-              onQueryChange={setQuery}
-              statusId="pub-status-filter"
-              statusLabel="Estado de publicación"
-              statusValue={statusFilter}
-              onStatusChange={setStatusFilter}
-              statusOptions={statusOptions}
-              totalCount={lotItems.length}
-              filteredCount={filteredLots.length}
-              itemLabel="lotes"
-            />
-          )}
-          {!loadingList && lots?.length === 0 && (
-            <p className="muted">No hay lotes en esta página.</p>
-          )}
-          {lotItems.length > 0 && !filteredLots.length ? (
-            <p className="muted">
-              No hay lotes que coincidan con los filtros seleccionados.
-            </p>
-          ) : (
-            <ul className="lot-list">
-              {filteredLots.map((l) => {
-                const st = PUB_STATES[l.state] ?? {
-                  label: l.state,
-                  tone: "neutral",
-                };
-                return (
-                  <li key={l.id}>
-                    <div className="receipt-heading">
-                      <h3>{l.lotCode ?? l.id}</h3>
-                      <span className={`state-label tone-${st.tone}`}>
-                        {st.label}
-                      </span>
-                    </div>
-                    <small>{l.id}</small>
-                    <div className="action-row">
-                      <button
-                        type="button"
-                        disabled={busy || loadingList || !!pending}
-                        onClick={() => load(l.id)}
-                      >
-                        Administrar {l.id}
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <div className="pagination">
-            <button
-              type="button"
-              className="secondary"
-              disabled={!pagination.canPrev}
-              onClick={() => setOffset(pagination.prevOffset)}
-            >
-              Página anterior
-            </button>
-            <span className="muted">Página {pagination.page}</span>
-            <button
-              type="button"
-              className="secondary"
-              disabled={!pagination.canNext}
-              onClick={() => setOffset(pagination.nextOffset)}
-            >
-              Página siguiente
-            </button>
-          </div>
-        </>
+        <PublicationListView
+          lots={lots}
+          loadingList={loadingList}
+          error={error}
+          busy={busy}
+          pending={pending}
+          query={query}
+          onQueryChange={setQuery}
+          statusFilter={statusFilter}
+          onStatusChange={setStatusFilter}
+          statusOptions={statusOptions}
+          filteredLots={filteredLots}
+          pagination={pagination}
+          onRefresh={() => setRevision((n) => n + 1)}
+          onSelectLot={(id) => load(id)}
+          onChangeOffset={setOffset}
+        />
       ) : (
-        <>
-          <div className="action-row" style={{ marginBottom: "1rem" }}>
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy || !!pending}
-              onClick={() => {
-                setItem(null);
-                setNotice("");
-                setRevision((n) => n + 1);
-              }}
-            >
-              Volver a lotes
-            </button>
-          </div>
-          <h3>Lote {item.lotId}</h3>
-          <PublicationEditor
-            item={item}
-            actions={actions}
-            busy={busy}
-            pending={pending}
-            onCommand={(action, body) =>
-              execute({
-                path:
-                  "/publications/lots/" +
-                  item.lotId +
-                  (action === "withdrawal" ? "/withdrawal" : ""),
-                body,
-                key: crypto.randomUUID(),
-              })
-            }
-          />
-          <div className="action-row">
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy || !!pending}
-              onClick={() => load(item.lotId)}
-            >
-              Consultar versión actual
-            </button>
-          </div>
-        </>
+        <PublicationDetailView
+          item={item}
+          actions={actions}
+          busy={busy}
+          pending={pending}
+          onBack={() => {
+            setItem(null);
+            setNotice("");
+            setRevision((n) => n + 1);
+          }}
+          onCommand={(action, body) =>
+            execute({
+              path:
+                "/publications/lots/" +
+                item.lotId +
+                (action === "withdrawal" ? "/withdrawal" : ""),
+              body,
+              key: crypto.randomUUID(),
+            })
+          }
+          onReloadCurrent={() => load(item.lotId)}
+        />
       )}
     </section>
   );

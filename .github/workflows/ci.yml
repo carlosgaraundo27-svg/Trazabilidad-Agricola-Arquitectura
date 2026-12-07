@@ -62,7 +62,7 @@ jobs:
           cache: true
       - name: Dependencias Flutter
         working-directory: clients/android_b
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
       - name: Análisis estático Flutter
         working-directory: clients/android_b
         run: flutter analyze lib test
@@ -92,7 +92,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar Coverage.py
-        run: python -m pip install --no-cache-dir coverage==7.6.10
+        run: |
+          python -m pip install --no-cache-dir --only-binary :all: coverage==7.6.10
       - name: Ejecutar pruebas unitarias Python con cobertura real
         run: |
           python -m coverage run -m unittest discover -s tests/backup -v

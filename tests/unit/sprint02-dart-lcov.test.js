@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import {
   normalizeDartLcovContent,
   normalizeDartLcovFile,
@@ -47,15 +47,16 @@ test("normalize-dart-lcov normaliza prefijos SF hacia la raíz conservando métr
   );
 
   const tmpDir = await mkdtemp(path.join(os.tmpdir(), "traza-dart-lcov-"));
+  const originalPath = process.env.PATH;
   try {
     const inputPath = path.join(tmpDir, "raw.info");
     const outputDir = path.join(tmpDir, "out");
     await writeFile(inputPath, raw, "utf8");
+    process.env.PATH = "";
     const result = await normalizeDartLcovFile({
       inputPath,
       outputDir,
       repoRoot: process.cwd(),
-      writeSourceSha: true,
     });
     assert.equal(result.files, 2);
     assert.equal(result.linesFound, 3);
@@ -63,9 +64,10 @@ test("normalize-dart-lcov normaliza prefijos SF hacia la raíz conservando métr
     assert.equal(result.coveragePct, 100);
     const written = await readFile(path.join(outputDir, "lcov.info"), "utf8");
     assert.match(written, /SF:clients\/android_b\/lib\/capture_clock\.dart/);
-    const sha = await readFile(path.join(outputDir, "source-sha.txt"), "utf8");
-    assert.match(sha.trim(), /^[0-9a-f]{40}$/);
+    const generatedFiles = await readdir(outputDir);
+    assert.deepEqual(generatedFiles, ["lcov.info"]);
   } finally {
+    process.env.PATH = originalPath;
     await rm(tmpDir, { recursive: true, force: true });
   }
 });

@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,7 +54,6 @@ export async function normalizeDartLcovFile({
   inputPath = path.resolve("clients/android_b/coverage/lcov.info"),
   outputDir = path.resolve("coverage/dart"),
   repoRoot = process.cwd(),
-  writeSourceSha = true,
 } = {}) {
   const raw = await readFile(inputPath, "utf8");
   const { normalized, resolvedFiles, summary } = await normalizeDartLcovContent(
@@ -65,22 +63,6 @@ export async function normalizeDartLcovFile({
   const outputPath = path.join(outputDir, "lcov.info");
   await mkdir(outputDir, { recursive: true });
   await writeFile(outputPath, normalized, "utf8");
-
-  if (writeSourceSha) {
-    try {
-      const sha = execFileSync("git", ["rev-parse", "HEAD"], {
-        cwd: repoRoot,
-        encoding: "utf8",
-      }).trim();
-      await writeFile(
-        path.join(outputDir, "source-sha.txt"),
-        `${sha}\n`,
-        "utf8",
-      );
-    } catch {
-      // Optional outside git checkout; CI writes source-sha.txt explicitly too.
-    }
-  }
 
   const pct = ((100 * summary.lh) / summary.lf).toFixed(2);
   return {

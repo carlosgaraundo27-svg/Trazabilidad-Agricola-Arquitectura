@@ -1,8 +1,32 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { useLogistics } from "./useLogistics.js";
 import { AdmissionForm, InventoryDetail } from "./InventoryPanel.jsx";
 import { ShipmentDetail, shipmentStates } from "./ShipmentDetail.jsx";
 import { LogisticsHistory } from "./LogisticsHistory.jsx";
+import { FilterBar } from "../components/FilterBar.jsx";
+import { formatCenterName, matchesSearch } from "../displayFormat.js";
+
+const dispositionMeta = {
+  quarantine: {
+    listLabel: "Disposición: Cuarentena",
+    filterLabel: "Cuarentena",
+    tone: "warning",
+  },
+  released: {
+    listLabel: "Disposición: Liberado",
+    filterLabel: "Liberado",
+    tone: "success",
+  },
+};
+
+const shipmentTone = {
+  draft: "neutral",
+  reserved: "warning",
+  in_transit: "info",
+  delivered: "success",
+  cancelled: "danger",
+};
+
 export function Logistics({ centers }) {
   const {
     centerId,
@@ -25,24 +49,86 @@ export function Logistics({ centers }) {
     changeCenter,
     changePage,
   } = useLogistics(centers);
+
+  const [entryQuery, setEntryQuery] = useState("");
+  const [entryDisp, setEntryDisp] = useState("");
+  const [shipQuery, setShipQuery] = useState("");
+  const [shipState, setShipState] = useState("");
+
+  const entries = data?.entries ?? [];
+  const shipments = data?.shipments ?? [];
+
+  const entryStatusOptions = useMemo(
+    () =>
+      Object.entries(dispositionMeta).map(([value, meta]) => ({
+        value,
+        label: meta.filterLabel,
+        tone: meta.tone,
+        count: entries.filter((e) => e.disposition === value).length,
+      })),
+    [entries],
+  );
+
+  const filteredEntries = useMemo(() => {
+    return entries.filter((e) => {
+      if (entryDisp && e.disposition !== entryDisp) return false;
+      return matchesSearch(entryQuery, [
+        e.id,
+        e.lotId,
+        e.disposition,
+        dispositionMeta[e.disposition]?.filterLabel,
+      ]);
+    });
+  }, [entries, entryQuery, entryDisp]);
+
+  const shipStatusOptions = useMemo(
+    () =>
+      Object.entries(shipmentStates).map(([value, label]) => ({
+        value,
+        label: `Estado: ${label}`,
+        tone: shipmentTone[value] ?? "neutral",
+        count: shipments.filter((s) => s.state === value).length,
+      })),
+    [shipments],
+  );
+
+  const filteredShipments = useMemo(() => {
+    return shipments.filter((s) => {
+      if (shipState && s.state !== shipState) return false;
+      return matchesSearch(shipQuery, [
+        s.id,
+        s.lotId,
+        s.state,
+        shipmentStates[s.state],
+        s.quantityKg,
+      ]);
+    });
+  }, [shipments, shipQuery, shipState]);
+
   return (
     <section aria-label="Administración logística">
       <p className="eyebrow">06 / EXISTENCIAS Y ENTREGA</p>
       <h1>Inventario y despachos</h1>
-      <p>
+      <p className="lead">
         Admite, libera y reserva cada lote completo. Confirma su salida y
         entrega conservando cantidades y origen.
       </p>
-      <label>
+      <label className="center-picker">
         <span>Centro logístico</span>
         <select
           value={centerId}
           disabled={disabled}
-          onChange={(e) => changeCenter(e.target.value)}
+          onChange={(e) => {
+            changeCenter(e.target.value);
+            setEntryQuery("");
+            setEntryDisp("");
+            setShipQuery("");
+            setShipState("");
+          }}
         >
           {centers.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name}
+              {formatCenterName(c.name)}
             </option>
           ))}
         </select>
@@ -66,14 +152,16 @@ export function Logistics({ centers }) {
           </button>
         </div>
       )}
-      <button
-        type="button"
-        className="secondary"
-        disabled={disabled}
-        onClick={refresh}
-      >
-        Actualizar inventario y despachos
-      </button>
+      <div className="action-row" style={{ marginBottom: "1rem" }}>
+        <button
+          type="button"
+          className="secondary"
+          disabled={disabled}
+          onClick={refresh}
+        >
+          Actualizar inventario y despachos
+        </button>
+      </div>
       {selection?.kind === "entry" && (
         <InventoryDetail
           key={selection.item.id + ":" + selection.item.version}
@@ -108,53 +196,122 @@ export function Logistics({ centers }) {
             <div>
               {actions.includes("inventory:read") && (
                 <section>
-                  <h2>Existencias en el centro</h2>
-                  {!data.entries.length ? (
-                    <p>No hay entradas de inventario en esta página.</p>
+                  <h2>
+                    Existencias en el centro{" "}
+                    <span className="count">{entries.length}</span>
+                  </h2>
+                  {entries.length > 0 && (
+                    <FilterBar
+                      searchId="inventory-search"
+                      searchLabel="Buscar existencias"
+                      placeholder="Buscar por código de lote, ID de existencia o disposición…"
+                      query={entryQuery}
+                      onQueryChange={setEntryQuery}
+                      statusId="inventory-status-filter"
+                      statusLabel="Disposición"
+                      statusValue={entryDisp}
+                      onStatusChange={setEntryDisp}
+                      statusOptions={entryStatusOptions}
+                      totalCount={entries.length}
+                      filteredCount={filteredEntries.length}
+                      itemLabel="existencias"
+                    />
+                  )}
+                  {!entries.length ? (
+                    <p className="muted">
+                      No hay entradas de inventario en esta página.
+                    </p>
+                  ) : !filteredEntries.length ? (
+                    <p className="muted">
+                      No hay existencias que coincidan con tu búsqueda.
+                    </p>
                   ) : (
                     <ul>
-                      {data.entries.map((e) => (
-                        <li key={e.id}>
-                          <strong>Lote {e.lotId}</strong>
-                          <span>
-                            {e.onHandKg} kg en centro · {e.reservedKg} kg
-                            reservados
-                          </span>
-                          <button
-                            type="button"
-                            className="secondary"
-                            disabled={disabled}
-                            onClick={() => load("entry", e.id)}
-                          >
-                            Consultar inventario
-                          </button>
-                        </li>
-                      ))}
+                      {filteredEntries.map((e) => {
+                        const dMeta = dispositionMeta[e.disposition] ?? {
+                          listLabel: `Disposición: ${e.disposition}`,
+                          tone: "neutral",
+                        };
+                        return (
+                          <li key={e.id}>
+                            <div className="receipt-heading">
+                              <strong>Lote {e.lotId}</strong>
+                              <span className={`badge tone-${dMeta.tone}`}>
+                                {dMeta.listLabel}
+                              </span>
+                            </div>
+                            <span>
+                              {e.onHandKg} kg en centro · {e.reservedKg} kg
+                              reservados
+                            </span>
+                            <div className="action-row">
+                              <button
+                                type="button"
+                                className="secondary"
+                                disabled={disabled}
+                                onClick={() => load("entry", e.id)}
+                              >
+                                Consultar inventario
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </section>
               )}
               {actions.includes("shipment:read") && (
                 <section>
-                  <h2>Despachos del centro</h2>
-                  {!data.shipments.length ? (
-                    <p>No hay despachos en esta página.</p>
+                  <h2>
+                    Despachos del centro{" "}
+                    <span className="count">{shipments.length}</span>
+                  </h2>
+                  {shipments.length > 0 && (
+                    <FilterBar
+                      searchId="shipment-search"
+                      searchLabel="Buscar despachos"
+                      placeholder="Buscar por código de lote o despacho…"
+                      query={shipQuery}
+                      onQueryChange={setShipQuery}
+                      statusId="shipment-status-filter"
+                      statusLabel="Estado del despacho"
+                      statusValue={shipState}
+                      onStatusChange={setShipState}
+                      statusOptions={shipStatusOptions}
+                      totalCount={shipments.length}
+                      filteredCount={filteredShipments.length}
+                      itemLabel="despachos"
+                    />
+                  )}
+                  {!shipments.length ? (
+                    <p className="muted">No hay despachos en esta página.</p>
+                  ) : !filteredShipments.length ? (
+                    <p className="muted">
+                      No hay despachos que coincidan con tu búsqueda.
+                    </p>
                   ) : (
                     <ul>
-                      {data.shipments.map((s) => (
+                      {filteredShipments.map((s) => (
                         <li key={s.id} data-testid="shipment-row">
-                          <strong>Lote {s.lotId}</strong>
-                          <span>
-                            {s.quantityKg} kg · {shipmentStates[s.state]}
-                          </span>
-                          <button
-                            type="button"
-                            className="secondary"
-                            disabled={disabled}
-                            onClick={() => load("shipment", s.id)}
-                          >
-                            Consultar despacho
-                          </button>
+                          <div className="receipt-heading">
+                            <strong>Lote {s.lotId}</strong>
+                            <span
+                              className={`badge tone-${shipmentTone[s.state] ?? "neutral"}`}
+                            >
+                              {s.quantityKg} kg · {shipmentStates[s.state]}
+                            </span>
+                          </div>
+                          <div className="action-row">
+                            <button
+                              type="button"
+                              className="secondary"
+                              disabled={disabled}
+                              onClick={() => load("shipment", s.id)}
+                            >
+                              Consultar despacho
+                            </button>
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -166,14 +323,16 @@ export function Logistics({ centers }) {
           <nav className="pagination" aria-label="Páginas de logística">
             <button
               type="button"
+              className="secondary"
               disabled={disabled || offset === 0}
               onClick={() => changePage(offset - 100)}
             >
               Página anterior
             </button>
-            <span>Página {offset / 100 + 1}</span>
+            <span className="muted">Página {offset / 100 + 1}</span>
             <button
               type="button"
+              className="secondary"
               disabled={
                 disabled ||
                 ![data.lots, data.entries, data.shipments].some(

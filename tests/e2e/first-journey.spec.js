@@ -1,6 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { connectDatabase } from "../../server/db.js";
 import { ids } from "../../scripts/seed.js";
+import {
+  formatParcelName,
+  formatProducerName,
+} from "../../web/displayFormat.js";
 test("administrador registra origen y recolector registra pre-lote en línea", async ({
   page,
 }) => {
@@ -35,7 +39,7 @@ test("administrador registra origen y recolector registra pre-lote en línea", a
   ).toContainText(producer);
   await page
     .getByLabel("Productor de la parcela")
-    .selectOption({ label: producer });
+    .selectOption({ label: formatProducerName(producer) });
   await page.getByLabel("Nombre de la parcela").fill(parcel);
   await page.getByLabel("Latitud").fill("-12.05");
   await page.getByLabel("Longitud").fill("-76.95");
@@ -69,8 +73,10 @@ test("administrador registra origen y recolector registra pre-lote en línea", a
   ).toHaveAttribute("type", "submit");
   await page
     .getByRole("combobox", { name: "Productor", exact: true })
-    .selectOption({ label: producer });
-  await page.getByLabel("Parcela asignada").selectOption({ label: parcel });
+    .selectOption({ label: formatProducerName(producer) });
+  await page
+    .getByLabel("Parcela asignada")
+    .selectOption({ label: formatParcelName(parcel) });
   await page.getByLabel("Fecha y hora de cosecha").fill("2026-01-02T08:30");
   await page.getByLabel("Cantidad declarada").fill("125.5");
   await page

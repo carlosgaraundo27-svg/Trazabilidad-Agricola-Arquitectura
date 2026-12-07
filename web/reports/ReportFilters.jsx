@@ -1,5 +1,6 @@
 import React from "react";
 import { shipmentStates } from "../logistics/ShipmentDetail.jsx";
+import { formatCenterName } from "../displayFormat.js";
 
 export function ReportFilters({
   centers,
@@ -19,7 +20,7 @@ export function ReportFilters({
           >
             {centers.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {formatCenterName(c.name)}
               </option>
             ))}
           </select>

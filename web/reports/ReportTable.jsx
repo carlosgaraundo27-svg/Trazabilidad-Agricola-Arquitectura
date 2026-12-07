@@ -1,5 +1,6 @@
 import React from "react";
 import { shipmentStates } from "../logistics/ShipmentDetail.jsx";
+import { formatCenterName } from "../displayFormat.js";
 
 export function ReportTable({ items }) {
   return (
@@ -33,13 +34,17 @@ export function ReportTable({ items }) {
         <tbody>
           {items.map((item) => (
             <tr key={item.shipmentId} data-testid="report-row">
-              <th scope="row">
-                <span>Despacho</span>
-                <code>{item.shipmentId}</code>
-                <span>Lote</span>
-                <code>{item.lotId}</code>
+              <th scope="row" className="report-id-cell">
+                <span className="report-id-pair">
+                  <span className="report-id-label">Despacho</span>{" "}
+                  <code>{item.shipmentId}</code>
+                </span>
+                <span className="report-id-pair">
+                  <span className="report-id-label">Lote</span>{" "}
+                  <code>{item.lotId}</code>
+                </span>
               </th>
-              <td>{item.centerName}</td>
+              <td>{formatCenterName(item.centerName)}</td>
               <td>
                 {shipmentStates[item.state]}
                 {item.dataIssue && <p>Inconsistencia de datos</p>}

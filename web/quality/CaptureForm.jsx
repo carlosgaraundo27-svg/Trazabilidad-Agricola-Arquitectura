@@ -3,6 +3,12 @@ import { DryDiscardFields } from "./DryDiscardFields.jsx";
 import { WeightFields } from "./WeightFields.jsx";
 import React, { useState } from "react";
 import { TextField, TimeField } from "../measurements/ObservationFields.jsx";
+import {
+  createEmptySample,
+  normalizeCapturePayload,
+  removeOptionalSection,
+} from "./captureHelpers.js";
+
 export function CaptureForm({
   evaluation,
   lot,
@@ -14,6 +20,10 @@ export function CaptureForm({
   const [capture, setCapture] = useState(evaluation.capture);
   const change = (name, value) => {
     setCapture((old) => ({ ...old, [name]: value }));
+    onDirty();
+  };
+  const removeSection = (section) => {
+    setCapture((old) => removeOptionalSection(old, section));
     onDirty();
   };
   const arrayChange = (name, index, value) =>
@@ -33,7 +43,7 @@ export function CaptureForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        onSave(capture);
+        onSave(normalizeCapturePayload(capture));
       }}
       aria-label="Captura de calidad"
     >
@@ -46,14 +56,7 @@ export function CaptureForm({
           <button
             type="button"
             className="secondary"
-            onClick={() =>
-              change("sample", {
-                reference: "",
-                sampledAt: "",
-                sampledBy: "",
-                provenance: "",
-              })
-            }
+            onClick={() => change("sample", createEmptySample())}
           >
             Identificar muestra
           </button>
@@ -82,6 +85,16 @@ export function CaptureForm({
               onChange={(v) => scalar("sample", "provenance", v)}
               maxLength={500}
             />
+            {editable && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() => removeSection("sample")}
+              >
+                Quitar muestra
+              </button>
+            )}
           </div>
         )}
       </fieldset>
@@ -99,6 +112,7 @@ export function CaptureForm({
         busy={busy}
         scalar={scalar}
         change={change}
+        removeSection={removeSection}
       />
       <TemperatureFields
         capture={capture}

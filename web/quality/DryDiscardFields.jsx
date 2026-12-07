@@ -4,7 +4,20 @@ import {
   TextField,
   blankMetadata,
 } from "../measurements/ObservationFields.jsx";
-export function DryDiscardFields({ capture, editable, busy, scalar, change }) {
+import {
+  createEmptyDiscard,
+  createEmptyDryMatter,
+  parseCountInput,
+} from "./captureHelpers.js";
+
+export function DryDiscardFields({
+  capture,
+  editable,
+  busy,
+  scalar,
+  change,
+  removeSection,
+}) {
   return (
     <fieldset disabled={!editable || busy}>
       <legend>Materia seca y descarte de muestra</legend>
@@ -13,7 +26,7 @@ export function DryDiscardFields({ capture, editable, busy, scalar, change }) {
           type="button"
           className="secondary"
           onClick={() =>
-            change("dryMatter", { ...blankMetadata(), value: "", unit: "%" })
+            change("dryMatter", createEmptyDryMatter(blankMetadata()))
           }
         >
           Añadir materia seca
@@ -32,20 +45,27 @@ export function DryDiscardFields({ capture, editable, busy, scalar, change }) {
             value={capture.dryMatter}
             onChange={(v) => change("dryMatter", v)}
           />
+          {editable && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() =>
+                removeSection
+                  ? removeSection("dryMatter")
+                  : change("dryMatter", null)
+              }
+            >
+              Quitar materia seca
+            </button>
+          )}
         </section>
       )}
       {!capture.discard ? (
         <button
           type="button"
           className="secondary"
-          onClick={() =>
-            change("discard", {
-              ...blankMetadata(),
-              inspectedCount: "",
-              discardedCount: "",
-              unit: "frutos",
-            })
-          }
+          onClick={() => change("discard", createEmptyDiscard(blankMetadata()))}
         >
           Añadir conteos
         </button>
@@ -59,7 +79,7 @@ export function DryDiscardFields({ capture, editable, busy, scalar, change }) {
             label="Frutos examinados"
             value={capture.discard.inspectedCount}
             onChange={(v) =>
-              scalar("discard", "inspectedCount", v === "" ? "" : Number(v))
+              scalar("discard", "inspectedCount", parseCountInput(v))
             }
             type="number"
             min="1"
@@ -70,7 +90,7 @@ export function DryDiscardFields({ capture, editable, busy, scalar, change }) {
             label="Frutos descartados"
             value={capture.discard.discardedCount}
             onChange={(v) =>
-              scalar("discard", "discardedCount", v === "" ? "" : Number(v))
+              scalar("discard", "discardedCount", parseCountInput(v))
             }
             type="number"
             min="0"
@@ -85,6 +105,20 @@ export function DryDiscardFields({ capture, editable, busy, scalar, change }) {
             El porcentaje es informativo. No descuenta inventario ni extrapola
             kilos.
           </p>
+          {editable && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() =>
+                removeSection
+                  ? removeSection("discard")
+                  : change("discard", null)
+              }
+            >
+              Quitar conteos
+            </button>
+          )}
         </section>
       )}
     </fieldset>

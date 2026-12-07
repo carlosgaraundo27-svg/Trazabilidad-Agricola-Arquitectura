@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { CaptureForm } from "./CaptureForm.jsx";
 import { ReceiptTemperatures } from "./ReceiptTemperatures.jsx";
+import { formatCenterName } from "../displayFormat.js";
+
 export function Quality({ centers }) {
   const [centerId, setCenterId] = useState(centers[0].id),
     [lots, setLots] = useState(null),
@@ -18,6 +20,7 @@ export function Quality({ centers }) {
     [pending, setPending] = useState(null);
   const focus = useRef(null);
   const actions = centers.find((c) => c.id === centerId)?.actions ?? [];
+
   useEffect(() => {
     let active = true;
     setLots(null);
@@ -34,9 +37,11 @@ export function Quality({ centers }) {
       active = false;
     };
   }, [centerId, offset, refresh]);
+
   useEffect(() => {
     focus.current?.focus();
   }, [evaluation?.id, evaluation?.version]);
+
   async function loadEvaluation(selected) {
     setBusy(true);
     setError("");
@@ -51,6 +56,7 @@ export function Quality({ centers }) {
       setBusy(false);
     }
   }
+
   async function execute(intent) {
     setBusy(true);
     setError("");
@@ -90,14 +96,17 @@ export function Quality({ centers }) {
       setBusy(false);
     }
   }
+
   const command = (path, method, body, selected = lot) =>
     execute({ path, method, body, lot: selected, key: crypto.randomUUID() });
+
   return (
     <section aria-label="Calidad por lote">
+      <p className="eyebrow">04 / CONTROL DE CALIDAD</p>
       <h2 ref={focus} tabIndex={-1}>
-        Calidad del prototipo académico
+        Control de calidad por lote
       </h2>
-      <p>
+      <p className="lead">
         Decisión manual del responsable. Calidad e inventario son
         independientes; aprobar no autoriza despacho.
       </p>
@@ -113,7 +122,7 @@ export function Quality({ centers }) {
         >
           {centers.map((c) => (
             <option value={c.id} key={c.id}>
-              {c.name}
+              {formatCenterName(c.name)}
             </option>
           ))}
         </select>
@@ -131,16 +140,18 @@ export function Quality({ centers }) {
       {busy && <p role="status">Procesando Calidad…</p>}
       {!evaluation ? (
         <>
-          <button
-            className="secondary"
-            disabled={busy || !!pending}
-            onClick={() => setRefresh((n) => n + 1)}
-          >
-            Actualizar lotes
-          </button>
+          <div className="action-row" style={{ marginBottom: "1rem" }}>
+            <button
+              className="secondary"
+              disabled={busy || !!pending}
+              onClick={() => setRefresh((n) => n + 1)}
+            >
+              Actualizar lotes
+            </button>
+          </div>
           {lots === null && !error && <p role="status">Consultando lotes…</p>}
           {lots?.length === 0 && (
-            <p>No hay lotes consolidados en esta página.</p>
+            <p className="muted">No hay lotes consolidados en esta página.</p>
           )}
           <QualityLotList
             lots={lots}
@@ -150,7 +161,7 @@ export function Quality({ centers }) {
             loadEvaluation={loadEvaluation}
             command={command}
           />
-          <div className="workspace-tabs">
+          <div className="pagination">
             <button
               className="secondary"
               disabled={busy || !!pending || offset === 0}
@@ -158,6 +169,7 @@ export function Quality({ centers }) {
             >
               Página anterior
             </button>
+            <span className="muted">Página {offset / 100 + 1}</span>
             <button
               className="secondary"
               disabled={busy || !!pending || lots?.length !== 100}
@@ -169,28 +181,43 @@ export function Quality({ centers }) {
         </>
       ) : (
         <>
-          <button
-            className="secondary"
-            disabled={busy || !!pending}
-            onClick={() => {
-              setEvaluation(null);
-              setNotice("");
-              setError("");
-              setDirty(false);
-            }}
-          >
-            {dirty ? "Volver a lotes sin guardar" : "Volver a lotes"}
-          </button>
-          <h3>Evaluación {evaluation.id}</h3>
-          <p>
-            Lote {evaluation.lotId} · Versión {evaluation.version} ·{" "}
-            {evaluation.evaluationState === "closed" ? "Cerrada" : "Borrador"}
-          </p>
-          <p>
-            Descarte informativo guardado:{" "}
-            {evaluation.discardPercentage ?? "Sin medición"}
-            {evaluation.discardPercentage !== null ? " %" : ""}
-          </p>
+          <div className="action-row" style={{ marginBottom: "1rem" }}>
+            <button
+              className="secondary"
+              disabled={busy || !!pending}
+              onClick={() => {
+                setEvaluation(null);
+                setNotice("");
+                setError("");
+                setDirty(false);
+              }}
+            >
+              {dirty ? "Volver a lotes sin guardar" : "Volver a lotes"}
+            </button>
+          </div>
+          <div className="card" style={{ marginBottom: "1rem" }}>
+            <div className="receipt-heading">
+              <h3>Evaluación {evaluation.id}</h3>
+              <span
+                className={`badge tone-${evaluation.evaluationState === "closed" ? "success" : "info"}`}
+              >
+                {evaluation.evaluationState === "closed"
+                  ? "Cerrada"
+                  : "Borrador"}
+              </span>
+            </div>
+            <p>
+              Lote <code>{evaluation.lotId}</code> · Versión{" "}
+              {evaluation.version}
+            </p>
+            <p className="muted">
+              Descarte informativo guardado:{" "}
+              <strong>
+                {evaluation.discardPercentage ?? "Sin medición"}
+                {evaluation.discardPercentage !== null ? " %" : ""}
+              </strong>
+            </p>
+          </div>
           <ReceiptTemperatures
             items={evaluation.receiptTemperatures}
             missing={evaluation.missingReceiptTemperatureIds}
@@ -220,15 +247,17 @@ export function Quality({ centers }) {
             dirty={dirty}
             command={command}
           />
-          <button
-            className="secondary"
-            disabled={busy || !!pending}
-            onClick={() =>
-              loadEvaluation({ ...lot, evaluationId: evaluation.id })
-            }
-          >
-            Consultar versión actual desde servidor
-          </button>
+          <div className="action-row">
+            <button
+              className="secondary"
+              disabled={busy || !!pending}
+              onClick={() =>
+                loadEvaluation({ ...lot, evaluationId: evaluation.id })
+              }
+            >
+              Consultar versión actual desde servidor
+            </button>
+          </div>
           <details>
             <summary>Historial de Calidad</summary>
             <ol>

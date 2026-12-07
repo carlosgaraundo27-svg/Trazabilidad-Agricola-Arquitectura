@@ -85,7 +85,7 @@ async function login(page, email = "calidad@example.test") {
     page.getByRole("heading", {
       name: email.startsWith("acopio")
         ? "Recepción y consolidación"
-        : "Calidad del prototipo académico",
+        : "Control de calidad por lote",
     }),
   ).toBeVisible();
 }

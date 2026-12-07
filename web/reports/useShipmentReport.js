@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import { parseDateTimeToIso } from "../measurements/dateValidation.js";
 
 function initialFilters(centerId) {
   const start = new Date();
@@ -54,10 +55,20 @@ export function useShipmentReport(centers) {
   function apply(event) {
     event.preventDefault();
     generation.current++;
+    const fromParsed = parseDateTimeToIso(filters.from, { utc: true });
+    const toParsed = parseDateTimeToIso(filters.to, { utc: true });
+    if (!fromParsed.ok || !toParsed.ok) {
+      setResult({
+        loading: false,
+        data: null,
+        error: fromParsed.error || toParsed.error,
+      });
+      return;
+    }
     const applied = {
       centerId: filters.centerId,
-      from: new Date(filters.from + "Z").toISOString(),
-      to: new Date(filters.to + "Z").toISOString(),
+      from: fromParsed.value,
+      to: toParsed.value,
     };
     if (filters.state) applied.state = filters.state;
     if (filters.lotId.trim()) applied.lotId = filters.lotId.trim();

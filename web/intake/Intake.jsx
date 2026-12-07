@@ -3,6 +3,12 @@ import { api, listAll } from "../api.js";
 import { ReceiptForm } from "./ReceiptForm.jsx";
 import { ReceiptList } from "./ReceiptList.jsx";
 import { Lots } from "./Lots.jsx";
+import { formatCenterName } from "../displayFormat.js";
+import {
+  createIntentTracker,
+  createLatestRequestGuard,
+} from "./intakeIntent.js";
+
 export function Intake({ user, centers }) {
   const [centerId, setCenterId] = useState(centers[0].id),
     [data, setData] = useState({ origins: [], receipts: [], lots: [] }),
@@ -10,9 +16,11 @@ export function Intake({ user, centers }) {
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [selected, setSelected] = useState([]);
-  const intent = useRef(null),
+  const intent = useRef(createIntentTracker()),
+    readGuard = useRef(createLatestRequestGuard()),
     inFlight = useRef(false);
   const actions = centers.find((c) => c.id === centerId)?.actions ?? [];
+
   async function read(center) {
     const query = "?centerId=" + encodeURIComponent(center);
     const [origins, receipts, lots] = await Promise.all([
@@ -22,8 +30,11 @@ export function Intake({ user, centers }) {
     ]);
     return { origins, receipts, lots };
   }
+
   useEffect(() => {
-    let current = true;
+    let active = true;
+    const seq = readGuard.current.next();
+    intent.current.reset();
     setBusy(true);
     setError("");
     setMessage("");
@@ -31,36 +42,67 @@ export function Intake({ user, centers }) {
     setData({ origins: [], receipts: [], lots: [] });
     read(centerId)
       .then((value) => {
-        if (current) setData(value);
+        if (active && readGuard.current.isLatest(seq)) setData(value);
       })
       .catch((e) => {
-        if (current) setError(e.message);
+        if (active && readGuard.current.isLatest(seq)) setError(e.message);
       })
       .finally(() => {
-        if (current) setBusy(false);
+        if (active && readGuard.current.isLatest(seq)) setBusy(false);
       });
     return () => {
-      current = false;
+      active = false;
+      readGuard.current.invalidate();
     };
   }, [centerId]);
+
+  async function refreshCurrentCenter() {
+    const seq = readGuard.current.next();
+    const targetCenter = centerId;
+    setBusy(true);
+    try {
+      const latest = await read(targetCenter);
+      if (readGuard.current.isLatest(seq)) {
+        setData(latest);
+        setSelected([]);
+        setError("");
+      }
+    } catch (e) {
+      if (readGuard.current.isLatest(seq)) setError(e.message);
+    } finally {
+      if (readGuard.current.isLatest(seq)) setBusy(false);
+    }
+  }
+
   async function command(path, body, success) {
     if (inFlight.current) return false;
     inFlight.current = true;
     setBusy(true);
     setError("");
     setMessage("");
+    const targetCenter = centerId;
     const signature = JSON.stringify({ path, body });
-    if (intent.current?.signature !== signature)
-      intent.current = { signature, key: crypto.randomUUID() };
+    const key = intent.current.getKey(signature);
     try {
       const result = await api(path, {
         method: "POST",
         body,
-        key: intent.current.key,
+        key,
       });
+      intent.current.reset();
       setMessage(success + ": " + result.id);
-      setData(await read(centerId));
       setSelected([]);
+      const seq = readGuard.current.next();
+      try {
+        const latest = await read(targetCenter);
+        if (readGuard.current.isLatest(seq)) setData(latest);
+      } catch (refreshError) {
+        if (readGuard.current.isLatest(seq)) {
+          setError(
+            `${refreshError.message} Usa «Actualizar datos» para recargar la vista.`,
+          );
+        }
+      }
       return true;
     } catch (e) {
       setError(e.message);
@@ -70,6 +112,7 @@ export function Intake({ user, centers }) {
       setBusy(false);
     }
   }
+
   const eligible = data.origins.filter(
     (o) => !data.receipts.some((r) => r.preLotId === o.id),
   );
@@ -90,7 +133,7 @@ export function Intake({ user, centers }) {
         >
           {centers.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name}
+              {formatCenterName(c.name)}
             </option>
           ))}
         </select>
@@ -102,18 +145,7 @@ export function Intake({ user, centers }) {
           type="button"
           className="secondary"
           disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              setData(await read(centerId));
-              setSelected([]);
-              setError("");
-            } catch (e) {
-              setError(e.message);
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onClick={refreshCurrentCenter}
         >
           Actualizar datos
         </button>
@@ -135,6 +167,7 @@ export function Intake({ user, centers }) {
         )}
         <div>
           <ReceiptList
+            key={centerId}
             receipts={data.receipts}
             actions={actions}
             user={user}
@@ -176,7 +209,7 @@ export function Intake({ user, centers }) {
           )}
         </div>
       </div>
-      <Lots lots={data.lots} receipts={data.receipts} />
+      <Lots key={centerId} lots={data.lots} receipts={data.receipts} />
     </>
   );
 }

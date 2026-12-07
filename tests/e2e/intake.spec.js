@@ -204,7 +204,7 @@ test("Acopio: cuenta de otro centro no ve ni opera Norte", async ({ page }) => {
   await expect(
     page
       .getByLabel("Centro de recepción")
-      .getByRole("option", { name: "Acopio ficticio Norte" }),
+      .getByRole("option", { name: "Centro de Acopio Norte" }),
   ).toHaveCount(0);
   const me = await (await page.request.get("/api/v1/auth/me")).json();
   const denied = await page.request.post("/api/v1/intake/receipts", {

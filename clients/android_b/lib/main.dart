@@ -15,17 +15,39 @@ void main() {
   runApp(const SessionApp());
 }
 
-({SessionController session, SqliteWorkspace workspace}) configuredSession() {
-  const configured = String.fromEnvironment(
-    'API_ORIGIN',
-    defaultValue: 'http://localhost:3000',
+const _debugDefaultApiOrigin = 'http://localhost:3000';
+
+Uri resolveApiOrigin(String configured, {bool releaseMode = kReleaseMode}) {
+  final trimmed = configured.trim();
+  final effective = trimmed.isEmpty
+      ? (releaseMode ? '' : _debugDefaultApiOrigin)
+      : trimmed;
+  if (effective.isEmpty) {
+    throw StateError('API_ORIGIN es obligatorio en compilacion release.');
+  }
+  final Uri origin;
+  try {
+    origin = Uri.parse(effective);
+  } on FormatException {
+    throw ArgumentError('API_ORIGIN no tiene un formato URI valido.');
+  }
+  Destination(origin, releaseMode: releaseMode);
+  return origin;
+}
+
+({SessionController session, SqliteWorkspace workspace}) configuredSession({
+  String? apiOrigin,
+  bool releaseMode = kReleaseMode,
+}) {
+  const configured = String.fromEnvironment('API_ORIGIN');
+  final origin = resolveApiOrigin(
+    apiOrigin ?? configured,
+    releaseMode: releaseMode,
   );
-  final origin = Uri.parse(configured);
-  Destination(origin);
   const ca = String.fromEnvironment('DEBUG_CA_BASE64');
   SecurityContext? context;
   if (ca.isNotEmpty) {
-    if (kReleaseMode || !['127.0.0.1', 'localhost'].contains(origin.host)) {
+    if (releaseMode || !['127.0.0.1', 'localhost'].contains(origin.host)) {
       throw StateError(
         'CA de desarrollo solo para loopback y compilacion debug.',
       );
@@ -36,7 +58,7 @@ void main() {
   final workspace = SqliteWorkspace();
   return (
     session: SessionController(
-      HttpsSessionApi(origin, context: context),
+      HttpsSessionApi(origin, context: context, releaseMode: releaseMode),
       KeystoreVault(origin),
       workspace,
     ),
@@ -46,7 +68,9 @@ void main() {
 
 class SessionApp extends StatefulWidget {
   final SessionController? session;
-  const SessionApp({super.key, this.session});
+  final ({SessionController session, SqliteWorkspace workspace}) Function()?
+  sessionFactory;
+  const SessionApp({super.key, this.session, this.sessionFactory});
   @override
   State<SessionApp> createState() => _SessionAppState();
 }
@@ -66,7 +90,7 @@ class _SessionAppState extends State<SessionApp> with WidgetsBindingObserver {
       if (widget.session != null) {
         session = widget.session;
       } else {
-        final configured = configuredSession();
+        final configured = (widget.sessionFactory ?? configuredSession)();
         session = configured.session;
         captures = CaptureController(
           session!,

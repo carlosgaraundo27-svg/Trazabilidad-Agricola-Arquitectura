@@ -35,4 +35,5 @@ __pycache__/
 # Respaldos, dumps SQL y configuracion local Android
 migration_backup/
 *.sql
+!migrations/*.sql
 clients/android_b/android/local.properties

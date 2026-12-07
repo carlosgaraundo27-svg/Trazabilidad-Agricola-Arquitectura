@@ -45,23 +45,50 @@ class Identity {
 }
 
 class Destination {
-  static const _localHosts = {'localhost', '127.0.0.1', '10.0.2.2'};
-  static bool isLocalHttp(Uri uri) =>
-      uri.scheme == 'http' && _localHosts.contains(uri.host);
+  static const _devLocalHttpHosts = {'localhost', '127.0.0.1', '10.0.2.2'};
+  static const _localOnlyHosts = {
+    'localhost',
+    '127.0.0.1',
+    '10.0.2.2',
+    '0.0.0.0',
+    '::1',
+    '[::1]',
+  };
+
+  static bool isLocalHost(String host) {
+    final normalized = host.toLowerCase();
+    return _localOnlyHosts.contains(normalized) ||
+        normalized.startsWith('127.') ||
+        normalized.endsWith('.local') ||
+        normalized.endsWith('.localhost');
+  }
+
+  static bool isLocalHttp(Uri uri, {bool releaseMode = kReleaseMode}) =>
+      !releaseMode &&
+      uri.scheme == 'http' &&
+      _devLocalHttpHosts.contains(uri.host.toLowerCase());
+
   final Uri origin;
-  Destination(this.origin) {
-    if ((origin.scheme != 'https' && !isLocalHttp(origin)) ||
+  final bool releaseMode;
+
+  Destination(this.origin, {this.releaseMode = kReleaseMode}) {
+    final allowedLocalHttp = isLocalHttp(origin, releaseMode: releaseMode);
+    if ((origin.scheme != 'https' && !allowedLocalHttp) ||
+        (releaseMode && isLocalHost(origin.host)) ||
         origin.host.isEmpty ||
         origin.userInfo.isNotEmpty ||
         origin.hasQuery ||
         origin.hasFragment ||
         !['', '/'].contains(origin.path)) {
       throw ArgumentError(
-        'Se requiere un origen HTTPS (o HTTP local) sin ruta ni credenciales.',
+        releaseMode
+            ? 'Se requiere un origen HTTPS publico valido sin ruta ni credenciales.'
+            : 'Se requiere un origen HTTPS (o HTTP local en debug) sin ruta ni credenciales.',
       );
     }
   }
   bool allow(Uri uri) =>
+      (!releaseMode || uri.scheme == 'https') &&
       uri.scheme == origin.scheme &&
       uri.host == origin.host &&
       uri.port == origin.port &&
@@ -84,11 +111,22 @@ class Credential {
   final Uri origin;
   Credential(this.value, this.expires, this.origin);
   bool get expired => !expires.isAfter(DateTime.now().toUtc());
-  factory Credential.fromCookie(Cookie cookie, Uri origin, DateTime now) {
+  factory Credential.fromCookie(
+    Cookie cookie,
+    Uri origin,
+    DateTime now, {
+    bool releaseMode = kReleaseMode,
+  }) {
     final age = cookie.maxAge;
-    if (cookie.name != 'session' ||
+    final allowedLocalHttp = Destination.isLocalHttp(
+      origin,
+      releaseMode: releaseMode,
+    );
+    if ((origin.scheme != 'https' && !allowedLocalHttp) ||
+        (releaseMode && Destination.isLocalHost(origin.host)) ||
+        cookie.name != 'session' ||
         cookie.value.isEmpty ||
-        (!Destination.isLocalHttp(origin) && !cookie.secure) ||
+        (!allowedLocalHttp && !cookie.secure) ||
         !cookie.httpOnly ||
         cookie.sameSite != SameSite.strict ||
         cookie.domain != null ||

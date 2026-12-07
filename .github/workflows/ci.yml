@@ -45,8 +45,70 @@ jobs:
           retention-days: 14
   laboratory:
     uses: ./.github/workflows/sprint02-measurements.yml
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          cache: true
+      - name: Dependencias Flutter
+        working-directory: clients/android_b
+        run: flutter pub get
+      - name: Análisis estático Flutter
+        working-directory: clients/android_b
+        run: flutter analyze lib test
+      - name: Pruebas unitarias Flutter con cobertura real
+        working-directory: clients/android_b
+        run: flutter test --coverage
+      - name: Normalizar rutas SF del LCOV Dart desde raíz del repositorio
+        run: node scripts/sprint02/normalize-dart-lcov.js
+      - run: git rev-parse HEAD > coverage/dart/source-sha.txt
+      - name: Cobertura Dart LCOV por SHA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dart-coverage-${{ github.event.pull_request.head.sha || github.sha }}
+          path: coverage/dart/
+          if-no-files-found: error
+          retention-days: 14
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar Coverage.py
+        run: python -m pip install --no-cache-dir coverage==7.6.10
+      - name: Ejecutar pruebas unitarias Python con cobertura real
+        run: |
+          python -m coverage run -m unittest discover -s tests/backup -v
+          python -m coverage report -m
+          python -m coverage xml
+      - run: git rev-parse HEAD > coverage/python/source-sha.txt
+      - name: Cobertura Python Cobertura XML por SHA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-coverage-${{ github.event.pull_request.head.sha || github.sha }}
+          path: coverage/python/
+          if-no-files-found: error
+          retention-days: 14
   sonar:
-    needs: [jest, laboratory]
+    needs: [jest, laboratory, flutter, python]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -66,6 +128,30 @@ jobs:
         with:
           name: lab-coverage-${{ github.event.pull_request.head.sha || github.sha }}
           path: coverage/lab
+      - uses: actions/download-artifact@v4
+        with:
+          name: dart-coverage-${{ github.event.pull_request.head.sha || github.sha }}
+          path: coverage/dart
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-coverage-${{ github.event.pull_request.head.sha || github.sha }}
+          path: coverage/python
+      - name: Verificar reportes de cobertura y coincidencia de SHA
+        run: |
+          EXPECTED_SHA="$(git rev-parse HEAD)"
+          test -s coverage/jest/lcov.info
+          test -s coverage/jest-tools/lcov.info
+          test -s coverage/lab/lcov.info
+          test -s coverage/dart/lcov.info
+          test -s coverage/python/coverage.xml
+          for sha_file in coverage/jest/source-sha.txt coverage/dart/source-sha.txt coverage/python/source-sha.txt; do
+            test -s "$sha_file"
+            ACTUAL_SHA="$(tr -d '\r\n' < "$sha_file")"
+            if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+              echo "SHA mismatch in $sha_file: got '$ACTUAL_SHA', expected '$EXPECTED_SHA'" >&2
+              exit 1
+            fi
+          done
       - name: Require Sonar CI credential
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

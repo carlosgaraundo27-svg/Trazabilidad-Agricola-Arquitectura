@@ -109,6 +109,21 @@ class RestoreGuard(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'No official postgres repository digest'):
                 restore_docker.official_postgres_image('unverified')
 
+    def test_command_arguments_and_run_reject_invalid_digests_ops_and_nonzero_exit(self):
+        with self.assertRaisesRegex(ValueError, 'Invalid image config digest'):
+            restore_docker.command_arguments(['image', 'inspect', 'not-a-digest'])
+        with self.assertRaisesRegex(ValueError, 'Unsupported Docker operation'):
+            restore_docker.command_arguments(['rm', '-f', 'container'])
+        with self.assertRaisesRegex(ValueError, 'Unsupported container command'):
+            restore_docker.command_arguments(['exec', 'container', 'bash'])
+        failed = MagicMock(returncode=1, stdout=b'', stderr=b'boom')
+        with patch.object(restore_docker.subprocess, 'run', return_value=failed):
+            with self.assertRaisesRegex(RuntimeError, 'Docker command failed'):
+                restore_docker.run(['inspect', 'container'])
+        ok = MagicMock(returncode=0, stdout=b'ok', stderr=b'')
+        with patch.object(restore_docker.subprocess, 'run', return_value=ok):
+            self.assertEqual(restore_docker.run(['inspect', 'container']), b'ok')
+
 
 if __name__ == '__main__':
     unittest.main()

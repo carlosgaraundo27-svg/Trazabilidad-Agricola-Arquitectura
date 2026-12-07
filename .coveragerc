@@ -1,0 +1,13 @@
+[run]
+branch = True
+relative_files = True
+include =
+    scripts/backup/*.py
+omit =
+    tests/*
+
+[report]
+show_missing = True
+
+[xml]
+output = coverage/python/coverage.xml

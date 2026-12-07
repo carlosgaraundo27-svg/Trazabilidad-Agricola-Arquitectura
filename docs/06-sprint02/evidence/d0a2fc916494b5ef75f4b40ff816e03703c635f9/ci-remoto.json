@@ -1,0 +1,177 @@
+{
+  "sourceSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+  "runId": 44820992232,
+  "checkedAt": "2026-11-21T03:41:42.122Z",
+  "method": "Consulta de solo lectura a api.github.com (check-runs, artifacts, pulls) y sonarcloud.io (project_status, measures) sin credenciales. Respuestas crudas en .local/sprint02/*-d0a2fc9.raw.json.",
+  "checks": [
+    {
+      "name": "SonarCloud Code Analysis",
+      "sourceSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+      "conclusion": "success",
+      "completedAt": "2026-11-20T21:51:29Z",
+      "url": "https://github.com/carlosgaraundo27-svg/Trazabilidad-Agricola-Arquitectura/runs/136591761373"
+    },
+    {
+      "name": "sonar",
+      "sourceSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+      "conclusion": "success",
+      "completedAt": "2026-11-20T21:51:36Z",
+      "url": "https://github.com/carlosgaraundo27-svg/Trazabilidad-Agricola-Arquitectura/actions/runs/44820992232/job/136591069311"
+    },
+    {
+      "name": "laboratory / laboratory",
+      "sourceSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+      "conclusion": "success",
+      "completedAt": "2026-11-20T21:50:05Z",
+      "url": "https://github.com/carlosgaraundo27-svg/Trazabilidad-Agricola-Arquitectura/actions/runs/44820992232/job/136581524324"
+    },
+    {
+      "name": "jest",
+      "sourceSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+      "conclusion": "success",
+      "completedAt": "2026-11-20T21:31:43Z",
+      "url": "https://github.com/carlosgaraundo27-svg/Trazabilidad-Agricola-Arquitectura/actions/runs/44820992232/job/136581524557"
+    },
+    {
+      "name": "compose",
+      "sourceSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+      "conclusion": "success",
+      "completedAt": "2026-11-20T21:33:14Z",
+      "url": "https://github.com/carlosgaraundo27-svg/Trazabilidad-Agricola-Arquitectura/actions/runs/44820992232/job/136581523907"
+    },
+    {
+      "name": "verify",
+      "sourceSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+      "conclusion": "success",
+      "completedAt": "2026-11-20T21:32:58Z",
+      "url": "https://github.com/carlosgaraundo27-svg/Trazabilidad-Agricola-Arquitectura/actions/runs/44820992232/job/136581524231"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "sonar-task-d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+      "id": 14674260046,
+      "bytes": 325,
+      "digest": "sha256:8fa501bc0d926e2c416dc47dd1b608e9a40a605f58a4d84b6b8f1d3a7846d453",
+      "expired": false,
+      "headSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9"
+    },
+    {
+      "name": "lab-coverage-d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+      "id": 14673296206,
+      "bytes": 21252,
+      "digest": "sha256:9f3fd2debbf3f81cd3b7715bba3282c28731b25a2d5622ea237c164ebc36c5c2",
+      "expired": false,
+      "headSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9"
+    },
+    {
+      "name": "sprint02-measurements-d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+      "id": 14672673134,
+      "bytes": 92799,
+      "digest": "sha256:0aa5752481d7cd4da88c5213e3fde98e8cd3142aa11f19c9a6a74b01065c5cb2",
+      "expired": false,
+      "headSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9"
+    },
+    {
+      "name": "playwright-results",
+      "id": 14672216941,
+      "bytes": 2353632,
+      "digest": "sha256:63ce7b54b0de165e3bf731b124ccc151483c0e2c8a45a7dcfc553e07a7606447",
+      "expired": false,
+      "headSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9"
+    },
+    {
+      "name": "jest-tools-coverage-d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+      "id": 14671603668,
+      "bytes": 14085,
+      "digest": "sha256:349b15b192529628f97856b9ac496ec9884dca0d347bba408d5ef14aedddbebf",
+      "expired": false,
+      "headSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9"
+    },
+    {
+      "name": "jest-coverage-d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+      "id": 14671273690,
+      "bytes": 243969,
+      "digest": "sha256:946b5b43d9acc6a1bdb42e2f9b1b3e1638c20083a28073d49ae42a9a7dfd3f9a",
+      "expired": false,
+      "headSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9"
+    }
+  ],
+  "sonar": {
+    "gate": "OK",
+    "scope": "pullRequest=15, ultimo analisis disponible al consultar",
+    "analysisCommit": "d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+    "analysisDate": "2026-11-20T21:50:26Z",
+    "analysisSource": "sonarcloud.io api/project_pull_requests/list, PR 15, consultado el 2026-11-21 sin credenciales",
+    "newCoverageGate": 86.6,
+    "newCoverageMeasure": 86.64,
+    "newLinesToCover": 1631,
+    "newUncoveredLines": 201,
+    "threshold": 80,
+    "conditions": [
+      {
+        "metric": "new_reliability_rating",
+        "status": "OK",
+        "actual": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metric": "new_security_rating",
+        "status": "OK",
+        "actual": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metric": "new_maintainability_rating",
+        "status": "OK",
+        "actual": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metric": "new_coverage",
+        "status": "OK",
+        "actual": "86.6",
+        "errorThreshold": "80"
+      },
+      {
+        "metric": "new_duplicated_lines_density",
+        "status": "OK",
+        "actual": "0.0",
+        "errorThreshold": "3"
+      },
+      {
+        "metric": "new_security_hotspots_reviewed",
+        "status": "OK",
+        "actual": "100.0",
+        "errorThreshold": "100"
+      }
+    ],
+    "projectCoverageSonar": 70.2,
+    "lcovArtifactsPresent": 3,
+    "note": "Cobertura de codigo nuevo en Sonar. No es la cobertura de lineas Jest ni la cobertura global del proyecto en Sonar."
+  },
+  "jest": {
+    "jobConclusion": "success",
+    "note": "Conteos 100 Jest / 52 node:test y 82,66 % pertenecen al manifiesto de 5fd294c (verification-ci.json). Para d0a2fc9 solo se registra que el job jest termino en success; los conteos no se rederivan sin descargar el artifact autenticado."
+  },
+  "pullRequests": [
+    {
+      "number": 14,
+      "state": "open",
+      "draft": false,
+      "merged": false,
+      "headSha": "2f7a28772bed67ebcce48fec2fc9c0da54a14d99",
+      "headRef": "feat/offline-captura-outbox-sync",
+      "baseRef": "main"
+    },
+    {
+      "number": 15,
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "headSha": "d0a2fc916494b5ef75f4b40ff816e03703c635f9",
+      "headRef": "chore/preparacion-sprint02",
+      "baseRef": "feat/offline-captura-outbox-sync"
+    }
+  ]
+}

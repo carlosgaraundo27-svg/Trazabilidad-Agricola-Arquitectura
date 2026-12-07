@@ -14,13 +14,21 @@ export async function api(path, { method = "GET", body, key } = {}) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (response.status === 204) return null;
-  const payload = await response.json();
+  const text = await response.text();
+  let payload = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = null;
+    }
+  }
   if (!response.ok) {
     const error = new Error(
-      payload.error?.message || "No se pudo completar la solicitud.",
+      payload?.error?.message || "No se pudo completar la solicitud.",
     );
     error.status = response.status;
-    error.code = payload.error?.code;
+    error.code = payload?.error?.code;
     throw error;
   }
   return payload;

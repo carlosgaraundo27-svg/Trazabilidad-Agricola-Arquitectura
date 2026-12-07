@@ -1696,6 +1696,16 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Entrada, medición o mezcla incompatible",
             "content": {
@@ -1837,6 +1847,16 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Entrada, medición o mezcla incompatible",
             "content": {
@@ -1970,6 +1990,16 @@
           },
           "409": {
             "description": "Duplicado físico, estado, consumo o clave incompatible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2228,6 +2258,16 @@
           },
           "409": {
             "description": "Duplicado físico, estado, consumo o clave incompatible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2496,6 +2536,16 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Unidad, precisión, conteos, etapa/procedencia, fecha o datos obligatorios inválidos.",
             "content": {
@@ -2729,6 +2779,16 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Unidad, precisión, conteos, etapa/procedencia, fecha o datos obligatorios inválidos.",
             "content": {
@@ -2862,6 +2922,16 @@
           },
           "409": {
             "description": "Evaluación existente/cerrada, versión obsoleta o clave reutilizada con otro contenido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3261,6 +3331,16 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Error seguro; 404 oculta recurso ajeno, sin publicar o retirado; 409 versión/estado/clave incompatible.",
             "content": {
@@ -3404,6 +3484,16 @@
           },
           "409": {
             "description": "Error seguro; 404 oculta recurso ajeno, sin publicar o retirado; 409 versión/estado/clave incompatible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4060,6 +4150,16 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Entrada inválida, QUALITY_NOT_APPROVED, INVENTORY_NOT_RELEASED, ADMISSION_QUANTITY, TRANSPORT_INCOMPLETE, DEPARTURE_TIME o DELIVERY_TOTAL. No se inventan pérdidas ni conversiones.",
             "content": {
@@ -4297,6 +4397,16 @@
           },
           "409": {
             "description": "Versión/estado/duplicado, STOCK_INSUFFICIENT, IDEMPOTENCY_CONFLICT o GUIDE_REFERENCE_CONFLICT. No se confirma ningún efecto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4703,6 +4813,16 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Entrada inválida, QUALITY_NOT_APPROVED, INVENTORY_NOT_RELEASED, ADMISSION_QUANTITY, TRANSPORT_INCOMPLETE, DEPARTURE_TIME o DELIVERY_TOTAL. No se inventan pérdidas ni conversiones.",
             "content": {
@@ -4938,6 +5058,16 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Entrada inválida, QUALITY_NOT_APPROVED, INVENTORY_NOT_RELEASED, ADMISSION_QUANTITY, TRANSPORT_INCOMPLETE, DEPARTURE_TIME o DELIVERY_TOTAL. No se inventan pérdidas ni conversiones.",
             "content": {
@@ -5071,6 +5201,16 @@
           },
           "409": {
             "description": "Versión/estado/duplicado, STOCK_INSUFFICIENT, IDEMPOTENCY_CONFLICT o GUIDE_REFERENCE_CONFLICT. No se confirma ningún efecto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5220,6 +5360,16 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Entrada inválida, QUALITY_NOT_APPROVED, INVENTORY_NOT_RELEASED, ADMISSION_QUANTITY, TRANSPORT_INCOMPLETE, DEPARTURE_TIME o DELIVERY_TOTAL. No se inventan pérdidas ni conversiones.",
             "content": {
@@ -5361,6 +5511,16 @@
               }
             }
           },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Entrada inválida, QUALITY_NOT_APPROVED, INVENTORY_NOT_RELEASED, ADMISSION_QUANTITY, TRANSPORT_INCOMPLETE, DEPARTURE_TIME o DELIVERY_TOTAL. No se inventan pérdidas ni conversiones.",
             "content": {
@@ -5494,6 +5654,16 @@
           },
           "409": {
             "description": "Versión/estado/duplicado, STOCK_INSUFFICIENT, IDEMPOTENCY_CONFLICT o GUIDE_REFERENCE_CONFLICT. No se confirma ningún efecto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE (Límite 16 KB)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5986,8 +6156,8 @@
               }
             }
           },
-          "503": {
-            "description": "REPORT_TIMEOUT: consulta excedió5s; reducir intervalo.",
+          "500": {
+            "description": "Fallo interno sin detalle SQL.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5996,8 +6166,8 @@
               }
             }
           },
-          "500": {
-            "description": "Fallo interno sin detalle SQL.",
+          "503": {
+            "description": "REPORT_TIMEOUT: consulta excedió5s; reducir intervalo.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6113,6 +6283,16 @@
           },
           "403": {
             "description": "Sin permiso prelot:create"
+          },
+          "500": {
+            "description": "Error documentado en la especificación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "503": {
             "description": "CATALOG_TOO_LARGE: no se descarga parcialmente"

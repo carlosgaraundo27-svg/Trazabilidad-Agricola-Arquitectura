@@ -1,0 +1,67 @@
+{
+  "executedAt": "2026-11-25T20:38:52.301Z",
+  "target": "http://localhost:3000",
+  "publicId": "9aa2f528-ee5c-4c7e-bc1e-28a2beb9704e",
+  "stage": "smoke",
+  "stagesConfig": [
+    {
+      "duration": "5s",
+      "target": 1
+    },
+    {
+      "duration": "10s",
+      "target": 1
+    },
+    {
+      "duration": "5s",
+      "target": 0
+    }
+  ],
+  "note": "Ejecucion local en laptop contra Docker Compose (1 IP loopback). El limitador publico (60 req/min/IP) genera HTTP 429 intencionalmente para proteccion contra abuso; qr_success_ms mide exclusivamente HTTP 200 validos.",
+  "metrics": {
+    "http_reqs": {
+      "count": 30,
+      "rate": 1.4629727878186098
+    },
+    "vus_max": {
+      "value": 1,
+      "min": 1,
+      "max": 1
+    },
+    "qr_http_200": {
+      "count": 30,
+      "rate": 1.4629727878186098
+    },
+    "qr_5xx": {
+      "rate": 0,
+      "passes": 0,
+      "fails": 30
+    },
+    "qr_429": {
+      "rate": 0,
+      "passes": 0,
+      "fails": 30
+    },
+    "qr_valid_dto": {
+      "rate": 1,
+      "passes": 30,
+      "fails": 0
+    },
+    "qr_success_ms": {
+      "p(95)": 24.442579999999996,
+      "p(99)": 25.771872000000002,
+      "avg": 14.397629999999998,
+      "min": 3.8894,
+      "med": 11.42685,
+      "max": 26.2252
+    },
+    "http_req_duration": {
+      "avg": 14.397629999999998,
+      "min": 3.8894,
+      "med": 11.42685,
+      "max": 26.2252,
+      "p(95)": 24.442579999999996,
+      "p(99)": 25.771872000000002
+    }
+  }
+}

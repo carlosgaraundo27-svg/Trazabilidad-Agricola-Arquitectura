@@ -1,0 +1,51 @@
+{
+  "executedAt": "2026-12-05T22:15:28Z",
+  "branch": "chore/preparacion-sprint02",
+  "baseHeadSha": "478a05106f747d035e1a7dae6496d1fb0c8c0689",
+  "workingTreeDirty": true,
+  "scope": "Fase 3 - Validación técnica final sobre rediseño frontend TRAZA / agrícola y ajustes mínimos de expectativas E2E (sin commit/push ni modificación de producción/contratos REST)",
+  "environment": {
+    "os": "Windows",
+    "node": "v24.21.0",
+    "npm": "11.19.0",
+    "postgresLive": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5)",
+    "redisLive": "Redis 8.12.0 (PONG)",
+    "appHealth": { "url": "http://localhost:3000/health", "status": 200, "body": { "status": "ok" } }
+  },
+  "suites": {
+    "staticCheck": { "command": "npm.cmd run check", "exitCode": 0, "result": "OK (8 modules, 0 prohibited domain/cross imports, OpenAPI 3.1 40 paths, markdown links OK)" },
+    "frontendBuild": { "command": "npm.cmd run build", "exitCode": 0, "modules": 49, "durationMs": 216 },
+    "nodeUnit": { "command": "npm.cmd test", "exitCode": 0, "passed": 60, "failed": 0, "total": 60 },
+    "jestLocal": {
+      "command": "npm.cmd run test:jest",
+      "exitCode": 1,
+      "suitesPassed": 8,
+      "suitesFailed": 1,
+      "testsPassed": 83,
+      "testsFailed": 17,
+      "totalTests": 100,
+      "note": "Fallo esperado por guarda fail-closed en tests/jest/http-security.test.js que exige GITHUB_ACTIONS=true y PostgreSQL dedicado jest_http:55442. Referencia CI aprobada en SHA 5fd294c: 100/100 Jest, 82.66% líneas en 45 archivos."
+    },
+    "redisIsolated": { "command": "node --test tests/redis/*.test.js", "exitCode": 0, "passed": 2, "failed": 0, "total": 2, "target": "ephemeral redis:8-alpine 127.0.0.1:16379" },
+    "integrationIsolated": { "command": "node --test --test-concurrency=1 tests/integration/*.test.js", "exitCode": 0, "passed": 133, "failed": 0, "total": 133, "target": "ephemeral postgres:18 127.0.0.1:15432/integration + redis:8-alpine" },
+    "e2eIsolated": { "command": "node node_modules/@playwright/test/cli.js test", "exitCode": 0, "passed": 18, "failed": 0, "total": 18, "durationSec": 43.0, "target": "ephemeral postgres:18 127.0.0.1:15433/e2e + redis:8-alpine + Chrome" },
+    "flutterUnit": { "command": "flutter test (clients/android_b)", "exitCode": 0, "passed": 24, "failed": 0, "total": 24 }
+  },
+  "security": {
+    "gitTrackedSecrets": 0,
+    "npmAuditProduction": { "command": "npm.cmd audit --omit=dev --audit-level=high", "exitCode": 0, "vulnerabilities": 0 },
+    "npmAuditFull": {
+      "command": "npm.cmd audit --audit-level=high",
+      "exitCode": 1,
+      "total": 20,
+      "critical": 1,
+      "moderate": 19,
+      "details": "1 critical en devDependency transitiva cross-spawn 7.0.0-7.1.0; 19 moderate en glob/minimatch (Jest/c8). Sin alteración automática de package-lock.json."
+    }
+  },
+  "formatting": {
+    "touchedFilesClean": true,
+    "repoFormatCheck": "exit 1 en 23-24 archivos previos no intervenidos (CRLF en Windows). No se reformateó el repositorio completo."
+  },
+  "qrSnapshotException": "La publicación histórica f5f4ca17-f840-4186-91fa-87e0f6cb3aa8 conserva 'Cosecha ficticia documentada.' en su snapshot inmutable con content_hash en PostgreSQL y la prueba XSS publication.spec.js valida renderizado literal; se conserva íntegro por integridad criptográfica."
+}

@@ -1,4 +1,6 @@
 import React from "react";
+import { formatParcelName, formatProducerName } from "../displayFormat.js";
+
 export function Quantities({ item }) {
   const fields = {
     onHandKg: "En centro",
@@ -21,12 +23,13 @@ export function Quantities({ item }) {
     </section>
   );
 }
+
 export function AdmissionForm({ lots, busy, onCommand }) {
   const candidates = lots.filter((l) => !l.stockEntryId);
   return (
     <section aria-label="Admisión explícita">
       <h2>Admitir un lote</h2>
-      <p>
+      <p className="muted">
         Verifica su cantidad física actual. El registro conserva el total real
         del lote y no reconstruye movimientos pasados.
       </p>
@@ -74,10 +77,13 @@ export function AdmissionForm({ lots, busy, onCommand }) {
           Admitir en cuarentena
         </button>
       </form>
-      {!candidates.length && <p>No hay lotes sin admitir en esta página.</p>}
+      {!candidates.length && (
+        <p className="muted">No hay lotes sin admitir en esta página.</p>
+      )}
     </section>
   );
 }
+
 export function InventoryDetail({ item, actions, busy, onCommand, onHistory }) {
   const approved =
     item.qualitySummary?.evaluationState === "closed" &&
@@ -87,30 +93,57 @@ export function InventoryDetail({ item, actions, busy, onCommand, onHistory }) {
       className="register logistics-detail"
       aria-label="Detalle de inventario"
     >
-      <h2>Detalle de inventario</h2>
-      <p className="state-label">
-        {item.disposition === "released"
-          ? "Liberado para logística"
-          : "En cuarentena"}
-      </p>
+      <div className="receipt-heading">
+        <h2>Detalle de inventario</h2>
+        <p
+          className={`state-label tone-${item.disposition === "released" ? "success" : "warning"}`}
+        >
+          {item.disposition === "released"
+            ? "Liberado para logística"
+            : "En cuarentena"}
+        </p>
+      </div>
       <p>
-        Lote <code>{item.lotId}</code> · {item.admittedKg} kg
+        Lote <code>{item.lotId}</code> · <strong>{item.admittedKg} kg</strong>
       </p>
-      <p>
+      {(item.reference || item.evidenceRef || item.releaseReason) && (
+        <p className="muted">
+          {item.reference && (
+            <>
+              Referencia: <strong>{item.reference}</strong>
+            </>
+          )}
+          {item.reference && item.evidenceRef ? " · " : ""}
+          {item.evidenceRef && (
+            <>
+              Evidencia: <code>{item.evidenceRef}</code>
+            </>
+          )}
+          {(item.reference || item.evidenceRef) && item.releaseReason
+            ? " · "
+            : ""}
+          {item.releaseReason && <>Motivo liberación: {item.releaseReason}</>}
+        </p>
+      )}
+      <p className="muted">
         Calidad:{" "}
-        {approved
-          ? "Evaluación cerrada · Aprobado"
-          : "Sin evaluación cerrada aprobada"}
+        <strong>
+          {approved
+            ? "Evaluación cerrada · Aprobado"
+            : "Sin evaluación cerrada aprobada"}
+        </strong>
         . Publicar el QR no autoriza salida.
       </p>
       <Quantities item={item} />
-      <p>Empaque y pallets pendientes; RF-10 parcial.</p>
+      <p className="muted">Empaque y pallets pendientes; RF-10 parcial.</p>
       <details>
         <summary>Composición y origen conservados</summary>
         <ul>
           {item.contributions.map((c) => (
             <li key={c.receiptId}>
-              {c.amountKg} kg · {c.origin.producerName} / {c.origin.parcelName}
+              <strong>{c.amountKg} kg</strong> ·{" "}
+              {formatProducerName(c.origin.producerName)} /{" "}
+              {formatParcelName(c.origin.parcelName)}
               <br />
               <small>Recepción {c.receiptId}</small>
             </li>
@@ -120,6 +153,7 @@ export function InventoryDetail({ item, actions, busy, onCommand, onHistory }) {
       {item.disposition === "quarantine" &&
         actions.includes("inventory:release") && (
           <form
+            style={{ marginTop: "1rem" }}
             onSubmit={(e) => {
               e.preventDefault();
               onCommand(
@@ -146,25 +180,27 @@ export function InventoryDetail({ item, actions, busy, onCommand, onHistory }) {
             </button>
           </form>
         )}
-      {actions.includes("shipment:create") && (
+      <div className="action-row">
+        {actions.includes("shipment:create") && (
+          <button
+            type="button"
+            disabled={busy || item.onHandKg !== item.admittedKg}
+            onClick={() =>
+              onCommand("/shipments", { stockEntryId: item.id }, "shipment")
+            }
+          >
+            Preparar despacho completo
+          </button>
+        )}
         <button
           type="button"
-          disabled={busy || item.onHandKg !== item.admittedKg}
-          onClick={() =>
-            onCommand("/shipments", { stockEntryId: item.id }, "shipment")
-          }
+          className="secondary"
+          disabled={busy}
+          onClick={() => onHistory("entry", item.id)}
         >
-          Preparar despacho completo
+          Consultar movimientos
         </button>
-      )}
-      <button
-        type="button"
-        className="secondary"
-        disabled={busy}
-        onClick={() => onHistory("entry", item.id)}
-      >
-        Consultar movimientos
-      </button>
+      </div>
     </section>
   );
 }

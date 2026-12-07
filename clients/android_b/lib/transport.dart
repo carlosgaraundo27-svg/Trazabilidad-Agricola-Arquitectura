@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'session.dart';
 import 'capture_catalog.dart';
 import 'capture_contract.dart';
@@ -31,8 +33,8 @@ class HttpsSessionApi implements SessionApi {
   final Destination destination;
   final SecurityContext? context;
   final _clients = <HttpClient>{};
-  HttpsSessionApi(Uri origin, {this.context})
-    : destination = Destination(origin);
+  HttpsSessionApi(Uri origin, {this.context, bool releaseMode = kReleaseMode})
+    : destination = Destination(origin, releaseMode: releaseMode);
   @override
   void cancel() {
     for (final client in _clients.toList()) {
@@ -196,6 +198,7 @@ class HttpsSessionApi implements SessionApi {
       cookies.single,
       destination.origin,
       DateTime.now().toUtc(),
+      releaseMode: destination.releaseMode,
     );
   }
 

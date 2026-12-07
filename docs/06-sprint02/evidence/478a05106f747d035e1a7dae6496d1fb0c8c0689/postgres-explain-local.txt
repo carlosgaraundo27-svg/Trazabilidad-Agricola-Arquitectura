@@ -1,0 +1,142 @@
+# PostgreSQL 18 EXPLAIN (ANALYZE, BUFFERS) — Validación Local SHA 478a05106f747d035e1a7dae6496d1fb0c8c0689
+# Fecha UTC: 2026-11-25T20:37:00Z | Contenedor: repo-inventario-db-1 (postgres:18)
+
+=== EXPLAIN 1: trazabilidad — publication.lots publicGate (FOR SHARE) ===
+SQL:
+BEGIN;
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT public_id, state, version, content_hash
+FROM publication.lots
+WHERE public_id = '9aa2f528-ee5c-4c7e-bc1e-28a2beb9704e'
+FOR SHARE;
+ROLLBACK;
+
+Plan:
+ LockRows  (cost=0.15..8.18 rows=1 width=90) (actual time=0.025..0.026 rows=1.00 loops=1)
+   Buffers: shared hit=3
+   ->  Index Scan using lots_public_id_key on lots  (cost=0.15..8.17 rows=1 width=90) (actual time=0.009..0.009 rows=1.00 loops=1)
+         Index Cond: (public_id = '9aa2f528-ee5c-4c7e-bc1e-28a2beb9704e'::uuid)
+         Index Searches: 1
+         Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=98
+ Planning Time: 0.343 ms
+ Execution Time: 0.058 ms
+
+=== EXPLAIN 1b: trazabilidad — publication.lots snapshot ===
+SQL:
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT content
+FROM publication.lots
+WHERE public_id = '9aa2f528-ee5c-4c7e-bc1e-28a2beb9704e'
+  AND version = 1
+  AND state = 'published';
+
+Plan:
+ Index Scan using lots_public_id_key on lots  (cost=0.15..8.17 rows=1 width=32) (actual time=0.009..0.009 rows=1.00 loops=1)
+   Index Cond: (public_id = '9aa2f528-ee5c-4c7e-bc1e-28a2beb9704e'::uuid)
+   Filter: ((version = 1) AND (state = 'published'::text))
+   Index Searches: 1
+   Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=108
+ Planning Time: 0.245 ms
+ Execution Time: 0.035 ms
+
+=== EXPLAIN 2: inventory_demo_20261118_151800 — traceability.lots + contributions ===
+SQL:
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT l.id, l.center_id, count(c.receipt_id) AS receipts
+FROM traceability.lots l
+JOIN traceability.contributions c ON c.lot_id = l.id
+WHERE l.organization_id = '10000000-0000-4000-8000-000000000001'
+GROUP BY l.id, l.center_id;
+
+Plan:
+ GroupAggregate  (cost=2.12..2.14 rows=1 width=40) (actual time=1.710..1.713 rows=2.00 loops=1)
+   Group Key: l.id
+   Buffers: shared hit=4 read=2
+   ->  Sort  (cost=2.12..2.13 rows=1 width=48) (actual time=1.704..1.705 rows=4.00 loops=1)
+         Sort Key: l.id
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=4 read=2
+         ->  Nested Loop  (cost=0.00..2.11 rows=1 width=48) (actual time=1.612..1.621 rows=4.00 loops=1)
+               Join Filter: (l.id = c.lot_id)
+               Rows Removed by Join Filter: 4
+               Buffers: shared hit=1 read=2
+               ->  Seq Scan on lots l  (cost=0.00..1.02 rows=1 width=32) (actual time=0.841..0.842 rows=2.00 loops=1)
+                     Filter: (organization_id = '10000000-0000-4000-8000-000000000001'::uuid)
+                     Buffers: shared read=1
+               ->  Seq Scan on contributions c  (cost=0.00..1.04 rows=4 width=32) (actual time=0.384..0.385 rows=4.00 loops=2)
+                     Buffers: shared hit=1 read=1
+ Planning:
+   Buffers: shared hit=182 read=12
+ Planning Time: 10.241 ms
+ Execution Time: 1.810 ms
+
+=== EXPLAIN 3: inventory_demo_20261118_151800 — inventory.entries + movements ===
+SQL:
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT e.id, e.lot_id, m.kind, count(m.id) AS movs
+FROM inventory.entries e
+JOIN inventory.movements m ON m.entry_id = e.id
+WHERE e.organization_id = '10000000-0000-4000-8000-000000000001'
+GROUP BY e.id, e.lot_id, m.kind;
+
+Plan:
+ GroupAggregate  (cost=2.11..2.13 rows=1 width=72) (actual time=1.485..1.488 rows=4.00 loops=1)
+   Group Key: e.id, m.kind
+   Buffers: shared hit=6 read=2
+   ->  Sort  (cost=2.11..2.12 rows=1 width=80) (actual time=1.480..1.481 rows=4.00 loops=1)
+         Sort Key: e.id, m.kind
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=6 read=2
+         ->  Nested Loop  (cost=0.00..2.10 rows=1 width=80) (actual time=1.443..1.445 rows=4.00 loops=1)
+               Join Filter: (e.id = m.entry_id)
+               Buffers: shared read=2
+               ->  Seq Scan on entries e  (cost=0.00..1.01 rows=1 width=32) (actual time=0.768..0.769 rows=1.00 loops=1)
+                     Filter: (organization_id = '10000000-0000-4000-8000-000000000001'::uuid)
+                     Buffers: shared read=1
+               ->  Seq Scan on movements m  (cost=0.00..1.04 rows=4 width=64) (actual time=0.672..0.672 rows=4.00 loops=1)
+                     Buffers: shared read=1
+ Planning:
+   Buffers: shared hit=256 read=12
+ Planning Time: 9.303 ms
+ Execution Time: 2.252 ms
+
+=== EXPLAIN 4: trazabilidad — ROP-01 logistics.shipments + inventory.entries ===
+SQL:
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT s.id, s.state, s.departed_at, s.quantity_kg, e.lot_id
+FROM logistics.shipments s
+JOIN inventory.entries e ON e.id = s.entry_id
+WHERE s.organization_id = '10000000-0000-4000-8000-000000000001'
+  AND s.center_id = '60000000-0000-4000-8000-000000000001'
+  AND s.departed_at >= now() - interval '1 day'
+  AND s.departed_at < now() + interval '1 day'
+ORDER BY s.departed_at ASC, s.id ASC
+LIMIT 26;
+
+Plan:
+ Limit  (cost=16.66..16.67 rows=1 width=90) (actual time=0.054..0.056 rows=4.00 loops=1)
+   Buffers: shared hit=16
+   ->  Sort  (cost=16.66..16.67 rows=1 width=90) (actual time=0.054..0.054 rows=4.00 loops=1)
+         Sort Key: s.departed_at, s.id
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=16
+         ->  Nested Loop  (cost=0.29..16.65 rows=1 width=90) (actual time=0.019..0.028 rows=4.00 loops=1)
+               Buffers: shared hit=10
+               ->  Index Scan using logistics_shipments_center on shipments s  (cost=0.14..8.18 rows=1 width=90) (actual time=0.007..0.011 rows=4.00 loops=1)
+                     Index Cond: ((organization_id = '10000000-0000-4000-8000-000000000001'::uuid) AND (center_id = '60000000-0000-4000-8000-000000000001'::uuid))
+                     Filter: ((departed_at >= (now() - '1 day'::interval)) AND (departed_at < (now() + '1 day'::interval)))
+                     Rows Removed by Filter: 3
+                     Index Searches: 1
+                     Buffers: shared hit=2
+               ->  Index Scan using entries_id_organization_id_center_id_key on entries e  (cost=0.14..8.16 rows=1 width=32) (actual time=0.004..0.004 rows=1.00 loops=4)
+                     Index Cond: (id = s.entry_id)
+                     Index Searches: 4
+                     Buffers: shared hit=8
+ Planning:
+   Buffers: shared hit=328
+ Planning Time: 0.768 ms
+ Execution Time: 0.091 ms

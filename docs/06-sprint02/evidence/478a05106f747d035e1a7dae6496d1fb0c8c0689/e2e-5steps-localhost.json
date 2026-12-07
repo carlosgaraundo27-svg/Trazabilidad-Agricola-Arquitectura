@@ -1,0 +1,160 @@
+{
+  "executedAt": "2026-11-25T20:35:41.241Z",
+  "target": "http://localhost:3000",
+  "openapiPathsCount": 40,
+  "steps": {
+    "step1_origin": {
+      "producerId": "71ee3f32-1dd8-45cb-94c5-bf9d6f69b81d",
+      "parcelId": "716cd8a7-ac3c-41c9-87d7-47b8e3d31644",
+      "preLotId": "ac2b6ee2-1648-478d-a971-819182e09745",
+      "createStatus": 201,
+      "replayStatus": 200,
+      "replaySameId": true
+    },
+    "step2_intake_quality": {
+      "receiptId": "caa94101-5585-44cc-9812-b1372148d8ad",
+      "lotId": "9dba14e1-4a37-4322-b3e7-9246dda02bce",
+      "lotTotalKg": "37.125",
+      "qualityEvaluationId": "67ad802f-1a1e-426c-9f0f-4b532150d692",
+      "blockedForbiddenStatus": 404,
+      "blockedMissingDataStatus": 422,
+      "blockedMissingDataCode": "QUALITY_INCOMPLETE"
+    },
+    "step3_logistics_inventory": {
+      "stockEntryId": "aa6a90aa-2da6-4ca6-8559-01a9a6718f3d",
+      "shipmentId": "fa63449e-749f-40cb-ad71-b1c1afd31275",
+      "finalState": "delivered",
+      "admittedKg": "37.125",
+      "onHandKg": "0.000",
+      "inTransitKg": "0.000",
+      "deliveredKg": "37.125",
+      "deliveryReplayStatus": 200,
+      "noDoubleDeductionVerified": true
+    },
+    "step4_public_qr": {
+      "withdrawnPublicId": "9e99f7e3-338a-4d8d-a8c5-34e1b59a3067",
+      "qrPngBytes": 2443,
+      "qrPngValidSignature": true,
+      "anonymousReadStatus": 200,
+      "anonymousDtoKeys": [
+        "lotCode",
+        "stages"
+      ],
+      "noPrivateFieldsLeaked": true,
+      "withdrawStatus": 201,
+      "anonymousReadAfterWithdrawStatus": 404,
+      "activeBenchmarkPublicId": "9aa2f528-ee5c-4c7e-bc1e-28a2beb9704e",
+      "activeBenchmarkLotId": "f724f73f-2cc9-4139-96ef-f42a61ce1972"
+    },
+    "step5_rop01": {
+      "status": 200,
+      "page1Count": 1,
+      "pagesVisited": 4,
+      "totalItemsInWindow": 4,
+      "matchedShipmentId": true,
+      "cursorPaginationVerified": true,
+      "unauthorizedViewerStatus": 403,
+      "unauthorizedViewerCode": "CENTER_FORBIDDEN"
+    }
+  },
+  "httpStatusMatrix": {
+    "200_ok_replay_or_read": [
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "201_created": [
+      201,
+      201,
+      201,
+      201,
+      201,
+      201,
+      201,
+      201,
+      201
+    ],
+    "400_bad_request": {
+      "status": 400,
+      "code": "INVALID_KEY"
+    },
+    "401_unauthenticated": {
+      "status": 401,
+      "code": "UNAUTHENTICATED"
+    },
+    "403_forbidden": [
+      {
+        "case": "collector_create_producer",
+        "status": 403,
+        "code": "FORBIDDEN"
+      },
+      {
+        "case": "collector_create_quality",
+        "status": 404,
+        "code": "NOT_FOUND"
+      },
+      {
+        "case": "viewer_rop01_no_center_grant",
+        "status": 403,
+        "code": "CENTER_FORBIDDEN"
+      }
+    ],
+    "404_not_found": [
+      {
+        "case": "nonexistent_route",
+        "status": 404,
+        "code": "NOT_FOUND"
+      },
+      {
+        "case": "withdrawn_public_lot",
+        "status": 404,
+        "code": "NOT_FOUND"
+      }
+    ],
+    "409_conflict": [
+      {
+        "case": "idempotency_payload_mismatch",
+        "status": 409,
+        "code": "IDEMPOTENCY_CONFLICT"
+      },
+      {
+        "case": "quality_closure_missing_originals",
+        "status": 422,
+        "code": "QUALITY_INCOMPLETE"
+      }
+    ],
+    "422_validation": {
+      "status": 422,
+      "code": "VALIDATION_ERROR"
+    }
+  },
+  "openapiContractChecks": {
+    "checkedCount": 27,
+    "allMatchedOpenApi": true,
+    "uniqueRoutes": [
+      "POST /api/v1/auth/login",
+      "POST /api/v1/producers",
+      "POST /api/v1/parcels",
+      "POST /api/v1/pre-lots",
+      "POST /api/v1/intake/receipts",
+      "POST /api/v1/intake/receipts/{id}/confirmation",
+      "POST /api/v1/lots",
+      "POST /api/v1/quality/evaluations",
+      "PUT /api/v1/quality/evaluations/{id}",
+      "POST /api/v1/quality/evaluations/{id}/closure",
+      "POST /api/v1/inventory/entries",
+      "POST /api/v1/inventory/entries/{id}/release",
+      "POST /api/v1/shipments",
+      "POST /api/v1/shipments/{id}/reservation",
+      "POST /api/v1/shipments/{id}/departure",
+      "POST /api/v1/shipments/{id}/delivery",
+      "POST /api/v1/publications/lots/{id}",
+      "GET /api/v1/publications/lots/{id}/qr",
+      "GET /api/public/v1/lots/{id}",
+      "POST /api/v1/publications/lots/{id}/withdrawal",
+      "GET /api/v1/reports/shipments"
+    ]
+  }
+}

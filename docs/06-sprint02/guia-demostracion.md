@@ -13,7 +13,7 @@ npm.cmd run check
 npm.cmd run format:check
 ```
 
-No cargar `.env` para esas pruebas. Desde5fd294c, Jest completo incluye HTTP y exige runner independiente/URL JEST_HTTP_DATABASE_URL validada: **no ejecutar `npm run test:coverage` ni `record-tests.js` aquí mientras D11 comparte host**. CI prepara jest_business y jest_http separados y produce HTML/LCOV. `node scripts/sprint02/record-tests.js` las ejecuta secuencialmente, quita variables DB/Redis heredadas y escribe evidencia sanitizada nueva por SHA; los logs quedan en `.local/sprint02/<SHA>`. Si el formato local CRLF falla, conserva exit1 y añade diagnóstico `--end-of-line auto`; **no omite ni sustituye** el gate original. Los JSON de Jest con paths absolutos permanecen privados; el manifiesto publicado usa rutas relativas. El HTML está en `coverage/jest/index.html` y LCOV en `coverage/jest/lcov.info`. No versionar todo coverage. [Protocolo nuevo de capacidad/Redis/permisos](capacidad-y-permisos.md) mantiene los controles; `SPRINT02_TRAFFIC_PROFILE=capacity` es otro modelo de tráfico, no un límite relajado.
+No cargar `.env` para esas pruebas. Desde5fd294c, Jest completo incluye HTTP y exige runner independiente/URL JEST_HTTP_DATABASE_URL validada (nota histórica: durante la preparación inicial D11 compartía host; D11 ya finalizó aprobado con 33,01 h en [d11-android-24h.json](evidence/d11-android-24h.json), pero la guarda fail-closed de `http-security.test.js` sigue exigiendo PostgreSQL efímero dedicado en `127.0.0.1:55442/jest_http`). CI prepara jest_business y jest_http separados y produce HTML/LCOV. `node scripts/sprint02/record-tests.js` las ejecuta secuencialmente, quita variables DB/Redis heredadas y escribe evidencia sanitizada nueva por SHA; los logs quedan en `.local/sprint02/<SHA>`. Si el formato local CRLF falla, conserva exit1 y añade diagnóstico `--end-of-line auto`; **no omite ni sustituye** el gate original. Los JSON de Jest con paths absolutos permanecen privados; el manifiesto publicado usa rutas relativas. El HTML está en `coverage/jest/index.html` y LCOV en `coverage/jest/lcov.info`. No versionar todo coverage. [Protocolo nuevo de capacidad/Redis/permisos](capacidad-y-permisos.md) mantiene los controles; `SPRINT02_TRAFFIC_PROFILE=capacity` es otro modelo de tráfico, no un límite relajado.
 
 No ejecutar en esta máquina `npm ci`, build, integración, E2E, Docker, Redis/k6, seeds/migraciones o herramientas Flutter/ADB mientras el ensayo pueda compartir recursos. CI ejecuta instalación/build/SQL/Redis/Playwright en runners ajenos; Flutter test se conserva y se ejecutará solo en SDK/runner independiente, sin seleccionar el dispositivo del ensayo. No iniciar los backends históricos Android.
 
@@ -156,7 +156,44 @@ Inspeccionar resultado y recursos, esperar≥60s y solo después elegir la sigui
 | Logística | Admitir cantidad real→liberar→preparar→reservar→salir→entregar | A=H+T+E; entrega no descuenta otra vez; transporte interno fuera del QR. |
 | QR | Publicado→consulta anónima→retirada | DTO limitado; retirada pese a caché; no mejora temporal sin medición. |
 | ROP-01 | Centro/período y tránsito/entrega | UTC/cursor/permisos; consulta operativa, no Datamart. |
-| Android | Documentos/resultados previos C/D | Captura durable y ACK único previos; **no manipular ensayo24h para grabar demo**. |
-| Calidad de software | Matriz, HTML/LCOV y faltantes | Cobertura71,47 % local/71,52 % PG remoto, mismo alcance; no presentar todos los EQ como aprobados. |
+| Android | Documentos/resultados previos C/D y evidencia física D11 | Captura durable, ACK único y D11 (33,01 h en [d11-android-24h.json](evidence/d11-android-24h.json)) aprobados; D12 energía y lote Android 50 siguen pendientes. |
+| Calidad de software | Matriz, HTML/LCOV y faltantes | Cobertura **82,66 %** PG remoto (`5fd294c`) / **71,47 %** PGlite local (`478a051`; `71,52 %` en el corte histórico previo `02ca31b`), mismo alcance; no presentar todos los EQ como aprobados. |
 
 Guías históricas complementarias: [arranque](../../tecnologia/arranque-windows.md), [Acopio](../../tecnologia/acopio.md), [Calidad](../../tecnologia/calidad.md), [QR](../../tecnologia/publicacion-qr.md), [Inventario](../05-sprint01/inventario-implementacion.md), [Android B/C](../../clients/android_b/README.md). Son referencias de sus cortes; no ejecutar sus comandos contra el ensayo activo. El PDF Sprint2 no fija duración de exposición.
+
+## Demostración local reproducible con Docker Compose y k6 (corte `478a051`, 25/11/2026)
+
+Esta secuencia fue ejecutada íntegramente contra la instancia local Docker (`http://localhost:3000`, `compose.yaml`) sin intervenir el teléfono Android ni modificar los documentos del Sprint 1.
+
+### 1. Verificación de salud y visor OpenAPI / Swagger UI
+```powershell
+docker compose ps
+Invoke-WebRequest -Uri http://localhost:3000/health -UseBasicParsing
+npm.cmd run check
+```
+Para inspeccionar los 40 paths y schemas del contrato canónico [openapi.json](../03-diseno-de-software/openapi.json) en modo solo lectura con Swagger UI local (puerto alterno `8080`, sin modificar `APP_ORIGIN` ni CORS):
+```powershell
+docker run --rm -p 127.0.0.1:8080:8080 -e SWAGGER_JSON=/spec/openapi.json -v "${PWD}\docs\03-diseno-de-software\openapi.json:/spec/openapi.json:ro" swaggerapi/swagger-ui
+```
+
+### 2. Verificación funcional en 5 pasos secuenciales (`curl` / REST)
+> Nota: usar cuentas ficticias de `.env` (`DEMO_PASSWORD`); nunca exportar ni imprimir contraseñas ni cookies en los entregables.
+
+1. **Origen (`producers` + `harvest`)**: autenticar con `POST /api/v1/auth/login`, crear productor (`POST /api/v1/producers` → `201`), crear parcela (`POST /api/v1/parcels` → `201`) y registrar pre-lote (`POST /api/v1/pre-lots` con `Idempotency-Key` UUID → `201`; reintento idéntico → `200`; contenido alterado con misma clave → `409`; cantidad `"0"` → `422`; sin clave → `400`; sin cookie → `401`; rol `collector` creando productor → `403`).
+2. **Acopio y Calidad (`intake` + `traceability` + `quality`)**: recepcionar pre-lote (`POST /api/v1/intake/receipts` → `201`), confirmar (`POST /api/v1/intake/receipts/{id}/confirmation` → `201`), consolidar lote (`POST /api/v1/lots` → `201`), crear evaluación (`POST /api/v1/quality/evaluations` → `201`), comprobar bloqueo sin originales (`POST /api/v1/quality/evaluations/{id}/closure` → `422 QUALITY_INCOMPLETE`) y actor sin concesión (`404 NOT_FOUND`), registrar mediciones (`PUT /api/v1/quality/evaluations/{id}` → `200`) y cerrar (`POST /api/v1/quality/evaluations/{id}/closure` con `result: "accepted"` → `201`).
+3. **Logística e Inventario (`logistics`)**: admitir cantidad verificada exacta (`POST /api/v1/inventory/entries` → `201`), liberar (`POST /api/v1/inventory/entries/{id}/release` → `201`), preparar despacho (`POST /api/v1/shipments` → `201`), reservar (`POST /api/v1/shipments/{id}/reservation` → `201`), despachar (`POST /api/v1/shipments/{id}/departure` → `201`) y entregar (`POST /api/v1/shipments/{id}/delivery` → `201` con `onHandKg="0.000"`, `inTransitKg="0.000"`, `deliveredKg="37.125"`; replay idéntico → `200` sin doble descuento).
+4. **Consulta Pública y QR (`publication`)**: publicar lote (`POST /api/v1/publications/lots/{id}` → `201`), obtener imagen QR (`GET /api/v1/publications/lots/{id}/qr` → `200 image/png`), consultar anónimamente sin cookie (`GET /api/public/v1/lots/{publicId}` → `200` con DTO mínimo `["lotCode","stages"]`) y retirar (`POST /api/v1/publications/lots/{id}/withdrawal` con `{"expectedVersion": 1}` → `201`, tras lo cual `GET /api/public/v1/lots/{publicId}` devuelve `404`).
+5. **Reporte Operativo ROP-01 (`reports`)**: consultar `GET /api/v1/reports/shipments?centerId=<uuid>&from=<iso>&to=<iso>&limit=1` → `200`, continuar paginación con `afterDepartedAt` y `afterShipmentId` devueltos en `nextCursor`, y verificar rechazo `403 CENTER_FORBIDDEN` para un usuario `viewer` sin concesión de centro.
+
+Resultado real registrado en [e2e-5steps-localhost.json](evidence/478a05106f747d035e1a7dae6496d1fb0c8c0689/e2e-5steps-localhost.json).
+
+### 3. Ejecución local de Jest (cobertura) y k6 (`EQ-01`)
+```powershell
+# Suites Jest locales (8 suites / 83 pruebas en PGlite en memoria; http-security.test.js corre en CI dedicado)
+node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --coverage --testPathIgnorePatterns=http-security.test.js
+
+# Prueba k6 smoke (1 VU) y escalonada (1 -> 10 -> 50 -> 100 VU) sobre un publicId activo
+# Opcional: añadir -e SUMMARY_OUT=<ruta.json> para exportar métricas JSON; esperar >=60 s entre corridas por el límite 60 req/min/IP
+k6 run -e BASE_URL=http://localhost:3000 -e PUBLIC_ID=<uuid-publicado> -e STAGE=smoke tests/k6/qr-performance.js
+k6 run -e BASE_URL=http://localhost:3000 -e PUBLIC_ID=<uuid-publicado> -e STAGE=stepped tests/k6/qr-performance.js
+```

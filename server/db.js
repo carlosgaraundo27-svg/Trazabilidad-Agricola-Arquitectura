@@ -1,4 +1,40 @@
+import { readFileSync } from "node:fs";
 import pg from "pg";
+function parsePort(raw, defaultPort, envName) {
+  if (raw === undefined || raw === null || raw === "") return defaultPort;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
+    throw new Error(`${envName} debe ser un puerto TCP válido (1-65535).`);
+  return port;
+}
+function readSecretFile(filePath, envName) {
+  const value = readFileSync(filePath, "utf8").trim();
+  if (!value) throw new Error(`${envName} está vacío.`);
+  return value;
+}
+export function resolvePostgresConfig(env = process.env) {
+  if (env.DATABASE_URL) return { connectionString: env.DATABASE_URL, max: 10 };
+  if (env.PGHOST) {
+    const password = env.PGPASSWORD_FILE
+      ? readSecretFile(env.PGPASSWORD_FILE, "PGPASSWORD_FILE")
+      : env.PGPASSWORD;
+    if (!env.PGUSER || !env.PGDATABASE || !password)
+      throw new Error(
+        "Configure PGHOST, PGUSER, PGDATABASE y PGPASSWORD (o PGPASSWORD_FILE).",
+      );
+    return {
+      host: env.PGHOST,
+      port: parsePort(env.PGPORT, 5432, "PGPORT"),
+      user: env.PGUSER,
+      database: env.PGDATABASE,
+      password,
+      max: 10,
+    };
+  }
+  throw new Error(
+    "Configure DATABASE_URL o PGHOST/PGUSER/PGDATABASE (PostgreSQL).",
+  );
+}
 export async function connectDatabase(env = process.env) {
   if (env.DB_MODE === "pglite") {
     if (env.NODE_ENV === "production")
@@ -19,8 +55,7 @@ export async function connectDatabase(env = process.env) {
       close: () => db.close(),
     };
   }
-  if (!env.DATABASE_URL) throw Error("Configure DATABASE_URL (PostgreSQL).");
-  const pool = new pg.Pool({ connectionString: env.DATABASE_URL, max: 10 });
+  const pool = new pg.Pool(resolvePostgresConfig(env));
   return {
     query: (...args) => pool.query(...args),
     async transaction(fn) {

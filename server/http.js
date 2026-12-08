@@ -29,33 +29,93 @@ const loginInput = z
 const pageInput = z
   .object({ offset: z.coerce.number().int().min(0).max(1000000).default(0) })
   .strict();
+export const IMMUTABLE_ASSETS_CACHE_CONTROL =
+  "public, max-age=31536000, immutable";
+export const NO_STORE_CACHE_CONTROL = "no-store";
+export function parseTrustProxyHops(raw) {
+  if (raw === undefined || raw === null || raw === "") return 0;
+  if (typeof raw === "number") {
+    if (Number.isInteger(raw) && raw >= 0 && raw <= 2) return raw;
+    throw new Error("TRUST_PROXY_HOPS debe ser un entero entre 0 y 2.");
+  }
+  if (typeof raw === "string" && /^[0-2]$/.test(raw)) return Number(raw);
+  throw new Error("TRUST_PROXY_HOPS debe ser un entero entre 0 y 2.");
+}
+export function isVersionedAssetPath(filePath) {
+  const base = path.basename(filePath);
+  const dot = base.lastIndexOf(".");
+  if (dot <= 0) return false;
+  const ext = base.slice(dot + 1);
+  if (!/^[a-z0-9]+$/i.test(ext) || /^html?$/i.test(ext)) return false;
+  const stem = base.slice(0, dot);
+  if (stem.length < 10) return false;
+  const sep = stem.lastIndexOf("-", stem.length - 9);
+  if (sep <= 0) return false;
+  const hash = stem.slice(sep + 1);
+  return /^[A-Za-z0-9_-]{8,}$/.test(hash);
+}
 export function createApp({
   services,
   db,
   origin = "http://localhost:3000",
   production = false,
   log = console.log,
+  trustProxyHops = 0,
+  staticDir = path.resolve("dist"),
 }) {
+  const hops = parseTrustProxyHops(trustProxyHops);
+  const resolvedStaticDir = path.resolve(staticDir);
   const app = express();
+  app.set("trust proxy", hops > 0 ? hops : false);
   app.disable("x-powered-by");
   app.use((req, res, next) => {
     req.requestId = crypto.randomUUID();
     res.set("X-Request-Id", req.requestId);
     next();
   });
-  app.use(helmet());
+  app.use(
+    helmet({
+      frameguard: { action: "deny" },
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+      contentSecurityPolicy: {
+        directives: {
+          "default-src": ["'self'"],
+          "base-uri": ["'self'"],
+          "font-src": ["'self'", "data:"],
+          "form-action": ["'self'"],
+          "frame-ancestors": ["'none'"],
+          "img-src": ["'self'", "data:"],
+          "object-src": ["'none'"],
+          "script-src": ["'self'"],
+          "script-src-attr": ["'none'"],
+          // Deuda técnica documentada: web/main.jsx usa estilos en línea React (`style={{ ... }}`).
+          // No retirar `'unsafe-inline'` sin migrar esos estilos a CSS y validar el frontend real.
+          "style-src": ["'self'", "'unsafe-inline'"],
+          "upgrade-insecure-requests": production ? [] : null,
+        },
+      },
+      // Defensa en profundidad: Express emite HSTS y Nginx aplica
+      // `proxy_hide_header Strict-Transport-Security` para evitar cabeceras
+      // duplicadas en HTTPS y suprimirla sobre HTTP plano en validación local.
+      hsts: { maxAge: 31536000, includeSubDomains: true },
+    }),
+  );
   app.use(express.json({ limit: "16kb" }));
   app.use(cookieParser());
   const publicLimit = publicLimiter();
   const noStore = (req, res, next) => {
-    res.set("Cache-Control", "no-store");
+    res.set("Cache-Control", NO_STORE_CACHE_CONTROL);
     next();
   };
+  const sendIndexHtml = (res) => {
+    res.set("Cache-Control", NO_STORE_CACHE_CONTROL);
+    res.sendFile(path.join(resolvedStaticDir, "index.html"), {
+      cacheControl: false,
+    });
+  };
   app.use("/api/public/v1", noStore, publicLimit, publicRouter(services));
-  app.get("/q/:id", noStore, publicLimit, (req, res) =>
-    res.sendFile(path.resolve("dist/index.html")),
-  );
-  app.get("/health", async (req, res) => {
+  app.get("/q/:id", noStore, publicLimit, (req, res) => sendIndexHtml(res));
+  app.get("/health", noStore, async (req, res) => {
     try {
       await db.query("SELECT 1");
       res.json({ status: "ok" });
@@ -192,12 +252,35 @@ export function createApp({
   app.use("/api", (req, res, next) =>
     next(new AppError(404, "NOT_FOUND", "Ruta no disponible.")),
   );
-  app.use(express.static(path.resolve("dist")));
-  app.get("/", (req, res) => res.sendFile(path.resolve("dist/index.html")));
+  app.use(
+    "/assets",
+    express.static(path.join(resolvedStaticDir, "assets"), {
+      index: false,
+      setHeaders: (res, filePath) => {
+        res.setHeader(
+          "Cache-Control",
+          isVersionedAssetPath(filePath)
+            ? IMMUTABLE_ASSETS_CACHE_CONTROL
+            : NO_STORE_CACHE_CONTROL,
+        );
+      },
+    }),
+  );
+  app.use(
+    express.static(resolvedStaticDir, {
+      index: false,
+      setHeaders: (res) => {
+        res.setHeader("Cache-Control", NO_STORE_CACHE_CONTROL);
+      },
+    }),
+  );
+  app.get("/", noStore, (req, res) => sendIndexHtml(res));
   app.use((req, res, next) =>
     next(new AppError(404, "NOT_FOUND", "Ruta no disponible.")),
   );
   app.use((error, req, res, next) => {
+    if (typeof res.set === "function")
+      res.set("Cache-Control", NO_STORE_CACHE_CONTROL);
     const validation = error instanceof z.ZodError;
     const status = validation
       ? 422

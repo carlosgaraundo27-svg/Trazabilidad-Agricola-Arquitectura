@@ -241,6 +241,21 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Validar compose.prod.yaml (sin desplegar)
+        run: |
+          docker compose --project-name traza-ci-prod-validate --env-file .env.prod.example -f compose.prod.yaml config -q
+          docker compose --project-name traza-ci-prod-validate --env-file .env.prod.example -f compose.prod.yaml --profile ops config -q
+      - name: Validar configuración Nginx pre-TLS (nginx -t endurecido)
+        run: |
+          docker run --rm \
+            --user 101:101 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=32m,uid=101,gid=101,mode=0700 \
+            --tmpfs /var/cache/nginx:rw,noexec,nosuid,size=32m,uid=101,gid=101,mode=0700 \
+            -v "$PWD/deploy/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            nginx:1.30.8-alpine nginx -t
       - run: node node_modules/@playwright/test/cli.js install --with-deps chromium
       - run: node scripts/setup-env.js
       - run: node --env-file=.env scripts/verify-compose.js --test

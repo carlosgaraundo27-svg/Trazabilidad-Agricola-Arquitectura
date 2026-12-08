@@ -148,7 +148,7 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=5 \
 ## 9. Nginx y separación TLS
 
 - **Configuración validable localmente (`deploy/nginx.conf` — `Validado localmente`):**
-  - Diseñada específicamente para `nginx:1.27-alpine` rootless (`user: 101:101`, `pid /tmp/nginx.pid`, temporales en `/tmp`, `server_tokens off`, `client_max_body_size 32k`, timeouts explícitos y logs JSON).
+  - Diseñada específicamente para `nginx:1.30.8-alpine` rootless (`user: 101:101`, `pid /tmp/nginx.pid`, temporales en `/tmp`, `server_tokens off`, `client_max_body_size 32k`, timeouts explícitos y logs JSON).
   - Sonda interna en loopback `127.0.0.1:8081/nginx-health` (inaccesible externamente).
   - Resolución dinámica de `http://app:3000` vía DNS embebido `127.0.0.11`, permitiendo `nginx -t` sin levantar servicios y re-resolución automática si `app` cambia de IP.
   - Reenvío controlado: `Host`, `X-Real-IP $remote_addr`, `X-Forwarded-For $remote_addr` (sobrescribe valores manipulados por el cliente), `X-Forwarded-Proto $scheme`.
@@ -187,7 +187,7 @@ Todas las ejecuciones se realizaron en `wt-sprint03-fase32-hardening` sin detene
 | 4 | Suite Node (`node:test`) completa | `npm test` | **84 / 84 PASS** (`0` fallos) | `Validado localmente` |
 | 5 | Suite Jest + cobertura | `npm run test:coverage` (PG 18 efímero en `127.0.0.1:55442`, auto-eliminado) | **12 / 13 suites PASS (115 / 115 tests no-CI)**; **1 suite bloqueada por guarda CI** (`http-security.test.js`, 17 tests) | `Validado parcialmente (bloqueo intencional de entorno CI)` |
 | 6 | Validación de esquema Compose | `docker compose --project-name traza-f32-validate --env-file .env.prod.example -f compose.prod.yaml config` (+ `--profile ops`) | `OK` (`exit 0`, 5 servicios `db`, `redis`, `app`, `migrate`, `proxy`) | `Validado localmente` |
-| 7 | Validación sintáctica Nginx endurecido | `docker run --rm --user 101:101 --cap-drop ALL --security-opt no-new-privileges:true --read-only --tmpfs /tmp... --tmpfs /var/cache/nginx... -v .../deploy/nginx.conf:/etc/nginx/nginx.conf:ro nginx:1.27-alpine nginx -t` | `OK` (`syntax is ok`, `test is successful`, `exit 0`) | `Validado localmente` |
+| 7 | Validación sintáctica Nginx endurecido | `docker run --rm --user 101:101 --cap-drop ALL --security-opt no-new-privileges:true --read-only --tmpfs /tmp... --tmpfs /var/cache/nginx... -v .../deploy/nginx.conf:/etc/nginx/nginx.conf:ro nginx:1.30.8-alpine nginx -t` | `OK` (`syntax is ok`, `test is successful`, `exit 0`) | `Validado localmente` |
 | 8 | Build de imagen aislada + prueba runtime de `HEALTHCHECK` | `docker build -t traza-fase32-test:local .` + contenedor `traza-f32-hc-app` en red `--internal` efímera con `PGPASSWORD_FILE` `:ro` + limpieza total en `finally` | `OK` (`0` vulnerabilidades en dependencias de producción; `State.Health.Status = healthy`, `ExitCode = 0`) | `Validado localmente` |
 
 ---
@@ -214,7 +214,7 @@ Todas las ejecuciones se realizaron en `wt-sprint03-fase32-hardening` sin detene
 1. **Sin TLS activo hasta Fase 35 (`Pendiente de infraestructura externa`):** `deploy/nginx.conf` escucha en HTTP plano solo para validación local; desplegarlo sin sustituirlo por la configuración TLS derivada de `deploy/nginx-tls.conf.template` expondría sesiones y tráfico sin cifrar.
 2. **Escalado horizontal limitado a 1 réplica de `app`:** `express-rate-limit` continúa operando en memoria del proceso Node.js.
 3. **Deuda técnica CSP (`style-src 'unsafe-inline'`):** sigue siendo necesario mientras `web/main.jsx` mantenga estilos en línea React (`style={{ ... }}` en líneas 69, 187, 487, 724 y 735); no debe retirarse sin migrar esos estilos a clases CSS y validar el frontend real.
-4. **Imágenes sin fijar por digest `@sha256` en `compose.prod.yaml` / `Dockerfile`:** se mantuvieron los tags controlados (`node:24-alpine`, `nginx:1.27-alpine`, `postgres:18`, `redis:8-alpine`) por regla de Fase 32; el fijado inmutable por digest verificado y escaneo Trivy corresponden a Fase 35 (CD).
+4. **Imágenes sin fijar por digest `@sha256` en `compose.prod.yaml` / `Dockerfile`:** se mantuvieron los tags controlados (`node:24-alpine`, `nginx:1.30.8-alpine`, `postgres:18`, `redis:8-alpine`) por regla de Fase 32; el fijado inmutable por digest verificado y escaneo Trivy corresponden a Fase 35 (CD).
 5. **Backups, migraciones Expand-and-Contract en CI y prueba sostenida EQ-01:** fuera de alcance de Fase 32 (corresponden a Fases 33 y 36).
 
 ---

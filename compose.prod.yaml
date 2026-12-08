@@ -34,8 +34,8 @@ x-logging: &default-logging
 
 services:
   proxy:
-    image: nginx:1.27-alpine
-    # Usuario sin privilegios `nginx` (uid/gid 101 en nginx:1.27-alpine).
+    image: nginx:1.30.8-alpine
+    # Usuario sin privilegios `nginx` (uid/gid 101 en nginx:1.30.8-alpine).
     # Permite cap_drop: [ALL] y read_only: true escuchando en 8080/8443 internos.
     user: "101:101"
     restart: unless-stopped

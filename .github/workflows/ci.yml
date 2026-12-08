@@ -199,6 +199,8 @@ jobs:
       PUBLIC_BASE_URL: http://127.0.0.1:3001
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -207,9 +209,35 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run format:check
       - run: npm run check
+      - name: Validar política de migraciones Expand-and-Contract
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          STATUS_FILE="$(mktemp)"
+          trap 'rm -f "$STATUS_FILE"' EXIT
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_BASE_SHA" ]; then
+            git diff --name-status "${PR_BASE_SHA}...HEAD" -- migrations > "$STATUS_FILE"
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$PUSH_BEFORE_SHA" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            git diff --name-status "${PUSH_BEFORE_SHA}..HEAD" -- migrations > "$STATUS_FILE"
+          else
+            : > "$STATUS_FILE"
+          fi
+          node scripts/check-migrations-policy.js --status-file "$STATUS_FILE"
       - run: npm test
       - name: Backup snapshot comparator and failure guards
         run: python3 -m unittest discover -s tests/backup -v
+      - name: Instalar age y ejecutar prueba E2E backup -> age -> restore (PostgreSQL 18 efímero)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends age
+          age --version
+          age-keygen --version
+          bash -n scripts/backup-prod.sh
+          bash -n scripts/restore-verify.sh
+          bash -n scripts/test-backup-restore.sh
+          env -u DATABASE_URL -u PGHOST -u PGPORT -u PGPASSWORD -u REDIS_URL bash scripts/test-backup-restore.sh
       - run: npm run test:redis
       - run: npm run test:integration
       - run: npm run build

@@ -1,0 +1,35 @@
+# ==============================================================================
+# TRAZA — Plantilla systemd para respaldo cifrado PostgreSQL 18 (DESHABILITADA)
+# ==============================================================================
+# ESTADO: PLANTILLA NO ACTIVA — NO INSTALADA NI HABILITADA EN NINGÚN SERVIDOR.
+#
+# Activación futura (únicamente tras definir servidor Linux, destino rclone
+# externo, clave pública `age` y archivo `/etc/traza-agricola/backup.env` chmod 600):
+#   1. Copiar `traza-backup.service` y `traza-backup.timer` a `/etc/systemd/system/`.
+#   2. Verificar `/etc/traza-agricola/backup.env` (fuera de Git, sin clave privada age).
+#   3. Ejecutar:
+#        sudo systemctl daemon-reload
+#        sudo systemctl enable --now traza-backup.timer
+#        sudo systemctl list-timers traza-backup.timer
+# ==============================================================================
+
+[Unit]
+Description=TRAZA PostgreSQL 18 encrypted backup (age + rclone)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/traza-agricola
+EnvironmentFile=/etc/traza-agricola/backup.env
+UMask=0077
+ExecStart=/usr/bin/env bash /opt/traza-agricola/scripts/backup-prod.sh --mode prod --env-file /etc/traza-agricola/backup.env
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/backups/traza-agricola
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=traza-backup

@@ -1,0 +1,19 @@
+# ==============================================================================
+# TRAZA — Temporizador systemd para backup diario (DESHABILITADO POR DEFECTO)
+# ==============================================================================
+# RPO propuesto (no aprobado aún): 24 h (ejecución diaria a las 02:30 UTC).
+# NO habilitar hasta contar con servidor definitivo, almacenamiento externo
+# rclone configurado y política GFS aprobada por el propietario.
+# ==============================================================================
+
+[Unit]
+Description=Daily encrypted backup timer for TRAZA PostgreSQL 18
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 UTC
+RandomizedDelaySec=15m
+Persistent=true
+Unit=traza-backup.service
+
+[Install]
+WantedBy=timers.target

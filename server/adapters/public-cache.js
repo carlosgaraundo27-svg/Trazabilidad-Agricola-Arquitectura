@@ -10,13 +10,13 @@ function parseRedisPort(raw) {
   if (raw === undefined || raw === null || raw === "") return 6379;
   const port = Number(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65535)
-    throw Error("REDIS_PORT debe ser un puerto TCP válido (1-65535).");
+    throw new Error("REDIS_PORT debe ser un puerto TCP válido (1-65535).");
   return port;
 }
 function readRedisPassword(config) {
   if (config.passwordFile) {
     const value = readFileSync(config.passwordFile, "utf8").trim();
-    if (!value) throw Error("REDIS_PASSWORD_FILE está vacío.");
+    if (!value) throw new Error("REDIS_PASSWORD_FILE está vacío.");
     return value;
   }
   return config.password;
@@ -50,7 +50,7 @@ export function resolveRedisClientOptions(config) {
   if (config && typeof config === "object" && config.host) {
     const password = readRedisPassword(config);
     if (config.requirePassword && !password)
-      throw Error("Configure REDIS_PASSWORD o REDIS_PASSWORD_FILE.");
+      throw new Error("Configure REDIS_PASSWORD o REDIS_PASSWORD_FILE.");
     return {
       ...base,
       ...(password ? { password } : {}),

@@ -31,7 +31,7 @@
 Todos los cambios residen exclusivamente en `wt-sprint03-fase32-hardening` (sin `git add` ni commits):
 
 ### Archivos modificados (sobre `main` @ `93016b50`)
-1. `server/http.js` — `parseTrustProxyHops`, `isVersionedAssetPath`, `Cache-Control` diferenciado (`immutable` en `/assets/*` versionados vs `no-store`), configuración explícita de `helmet()` sin duplicar HSTS. (**Implementado · Validado localmente · Pendiente de integración**)
+1. `server/http.js` — `parseTrustProxyHops`, `isVersionedAssetPath`, `Cache-Control` diferenciado (`immutable` en `/assets/*` versionados vs `no-store`), configuración explícita de `helmet()` con HSTS de defensa en profundidad deduplicado por Nginx. (**Implementado · Validado localmente · Pendiente de integración**)
 2. `server/main.js` — validación temprana de `TRUST_PROXY_HOPS` al arranque y soporte de Redis por archivo de secreto/parámetros discretos vía `resolveRedisConfigFromEnv`. (**Implementado · Validado localmente · Pendiente de integración**)
 3. `server/db.js` — `resolvePostgresConfig(env)` con soporte `DATABASE_URL`, parámetros discretos `PG*` y `PGPASSWORD_FILE` con fallo cerrado ante archivos ausentes/vacíos o puerto inválido. (**Implementado · Validado localmente · Pendiente de integración**)
 4. `server/adapters/public-cache.js` — `resolveRedisClientOptions` y `resolveRedisConfigFromEnv` con soporte `REDIS_URL`, parámetros discretos, `REDIS_PASSWORD_FILE` y fallo cerrado en producción si falta contraseña. (**Implementado · Validado localmente · Pendiente de integración**)
@@ -54,7 +54,7 @@ Todos los cambios residen exclusivamente en `wt-sprint03-fase32-hardening` (sin 
 
 - **`server/http.js`:**
   - Validación estricta de `trustProxyHops` (`0..2`) antes de registrar middlewares.
-  - Configuración explícita de `helmet(...)` con CSP endurecida (sin relajar la política vigente), `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` y `hsts: false` (HSTS delegado exclusivamente al borde TLS de Nginx).
+  - Configuración explícita de `helmet(...)` con CSP endurecida (sin relajar la política vigente), `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` y `hsts: { maxAge: 31536000, includeSubDomains: true }` (defensa en profundidad; Nginx aplica `proxy_hide_header Strict-Transport-Security` para evitar duplicación en TLS y evitar emisión sobre HTTP plano).
   - Servicio estático separado: `/assets` aplica `Cache-Control: public, max-age=31536000, immutable` solo a archivos con hash de Vite (`isVersionedAssetPath`), mientras `index.html`, `/`, `/q/:id`, `/api/v1/*`, `/api/public/v1/*`, `/health` y respuestas de error reciben `Cache-Control: no-store`.
   - Se conserva `express.json({ limit: "16kb" })`, `cookieParser()`, `app.disable("x-powered-by")`, CSRF/Origin checks, `X-Request-Id` y contratos de error existentes.
 - **`server/main.js`:**
@@ -113,7 +113,7 @@ No se ha relajado ninguna directiva CSP respecto a `helmet()` por defecto en `ma
 | `Cache-Control` | **Express** | `immutable` en `/assets/*` con hash; `no-store` en el resto | Nginx no añade segundo `Cache-Control` |
 | `Permissions-Policy` | **Nginx** | `geolocation=(), microphone=(), camera=()` | Express no la emite |
 | `Server` (versión) | **Nginx** | `server_tokens off;` | Oculta versión exacta de Nginx |
-| `Strict-Transport-Security` | **Nginx TLS (`nginx-tls.conf.template`)** | `max-age=31536000; includeSubDomains` (solo bloque HTTPS) | `helmet({ hsts: false })` evita duplicados y evita emitir HSTS en HTTP plano (RFC 6797) |
+| `Strict-Transport-Security` | **Nginx TLS (`nginx-tls.conf.template`) + defensa en profundidad Express** | `max-age=31536000; includeSubDomains` | Express mantiene HSTS habilitado en `helmet()`; Nginx aplica `proxy_hide_header Strict-Transport-Security` para emitirlo una sola vez en HTTPS y suprimirlo en HTTP pre-TLS (RFC 6797) |
 
 ---
 

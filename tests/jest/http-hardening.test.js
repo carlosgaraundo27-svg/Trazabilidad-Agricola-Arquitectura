@@ -169,7 +169,9 @@ describe("Fase 32 — Endurecimiento HTTP, trust proxy, Cache-Control y secretos
         expect(health.headers.get("referrer-policy")).toBe(
           "strict-origin-when-cross-origin",
         );
-        expect(health.headers.get("strict-transport-security")).toBeNull();
+        expect(health.headers.get("strict-transport-security")).toBe(
+          "max-age=31536000; includeSubDomains",
+        );
         expect(health.headers.get("content-security-policy")).toContain(
           "upgrade-insecure-requests",
         );

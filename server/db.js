@@ -4,12 +4,12 @@ function parsePort(raw, defaultPort, envName) {
   if (raw === undefined || raw === null || raw === "") return defaultPort;
   const port = Number(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65535)
-    throw Error(`${envName} debe ser un puerto TCP válido (1-65535).`);
+    throw new Error(`${envName} debe ser un puerto TCP válido (1-65535).`);
   return port;
 }
 function readSecretFile(filePath, envName) {
   const value = readFileSync(filePath, "utf8").trim();
-  if (!value) throw Error(`${envName} está vacío.`);
+  if (!value) throw new Error(`${envName} está vacío.`);
   return value;
 }
 export function resolvePostgresConfig(env = process.env) {
@@ -19,7 +19,7 @@ export function resolvePostgresConfig(env = process.env) {
       ? readSecretFile(env.PGPASSWORD_FILE, "PGPASSWORD_FILE")
       : env.PGPASSWORD;
     if (!env.PGUSER || !env.PGDATABASE || !password)
-      throw Error(
+      throw new Error(
         "Configure PGHOST, PGUSER, PGDATABASE y PGPASSWORD (o PGPASSWORD_FILE).",
       );
     return {
@@ -31,7 +31,7 @@ export function resolvePostgresConfig(env = process.env) {
       max: 10,
     };
   }
-  throw Error(
+  throw new Error(
     "Configure DATABASE_URL o PGHOST/PGUSER/PGDATABASE (PostgreSQL).",
   );
 }

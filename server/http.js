@@ -94,9 +94,10 @@ export function createApp({
           "upgrade-insecure-requests": production ? [] : null,
         },
       },
-      // HSTS se emite una sola vez en el borde TLS de Nginx (deploy/nginx-tls.conf.template)
-      // para evitar duplicación y no enviarlo sobre HTTP plano en validación local (RFC 6797).
-      hsts: false,
+      // Defensa en profundidad: Express emite HSTS y Nginx aplica
+      // `proxy_hide_header Strict-Transport-Security` para evitar cabeceras
+      // duplicadas en HTTPS y suprimirla sobre HTTP plano en validación local.
+      hsts: { maxAge: 31536000, includeSubDomains: true },
     }),
   );
   app.use(express.json({ limit: "16kb" }));

@@ -179,7 +179,7 @@ test("Cache-Control: aplica immutable solo a /assets/* con hash y no-store al re
   }
 });
 
-test("Headers de seguridad: helmet aplica CSP estricta y delega HSTS al borde TLS de Nginx", async () => {
+test("Headers de seguridad: helmet aplica CSP estricta y HSTS de defensa en profundidad", async () => {
   const fixtureDir = createStaticFixture();
   try {
     const prodApp = makeTestApp({ production: true, staticDir: fixtureDir });
@@ -192,7 +192,10 @@ test("Headers de seguridad: helmet aplica CSP estricta y delega HSTS al borde TL
         res.headers.get("referrer-policy"),
         "strict-origin-when-cross-origin",
       );
-      assert.equal(res.headers.get("strict-transport-security"), null);
+      assert.equal(
+        res.headers.get("strict-transport-security"),
+        "max-age=31536000; includeSubDomains",
+      );
       assert.equal(res.headers.get("x-powered-by"), null);
 
       const csp = res.headers.get("content-security-policy") || "";

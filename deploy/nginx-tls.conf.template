@@ -100,7 +100,9 @@ http {
     set $traza_backend "http://app:3000";
 
     # HSTS y Permissions-Policy emitidos una sola vez en el borde TLS.
+    # `proxy_hide_header` evita duplicación con el HSTS de defensa en profundidad de Express.
     # Express (`helmet()`) gestiona CSP, X-Frame-Options, X-Content-Type-Options y Referrer-Policy.
+    proxy_hide_header Strict-Transport-Security;
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
 

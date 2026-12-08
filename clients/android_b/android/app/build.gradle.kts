@@ -1,7 +1,53 @@
+import org.gradle.api.GradleException
+import java.io.File
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+fun readSetting(name: String): String? =
+    (project.findProperty(name)?.toString() ?: System.getenv(name))
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+
+val requireReleaseSigningRaw = readSetting("REQUIRE_RELEASE_SIGNING") ?: "true"
+val requireReleaseSigning = when (requireReleaseSigningRaw.lowercase()) {
+    "true" -> true
+    "false" -> false
+    else -> throw GradleException(
+        "REQUIRE_RELEASE_SIGNING invalido ('$requireReleaseSigningRaw'): use 'true' o 'false'."
+    )
+}
+
+val keystorePath = readSetting("ANDROID_KEYSTORE_PATH")
+val keystorePassword = readSetting("ANDROID_KEYSTORE_PASSWORD")
+val keyAliasValue = readSetting("ANDROID_KEY_ALIAS")
+val keyPasswordValue = readSetting("ANDROID_KEY_PASSWORD")
+
+val signingValues = listOf(keystorePath, keystorePassword, keyAliasValue, keyPasswordValue)
+val hasAnySigningInput = signingValues.any { it != null }
+val hasAllSigningInputs = signingValues.all { it != null }
+
+val isReleaseTaskRequested = gradle.startParameter.taskNames.any { task ->
+    task.contains("Release", ignoreCase = true)
+}
+
+if (isReleaseTaskRequested && (requireReleaseSigning || hasAnySigningInput)) {
+    if (!hasAllSigningInputs) {
+        throw GradleException(
+            "Firma Release requerida (fail-closed): defina ANDROID_KEYSTORE_PATH, " +
+                "ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS y ANDROID_KEY_PASSWORD, " +
+                "o use -PREQUIRE_RELEASE_SIGNING=false exclusivamente para validacion AOT estructural."
+        )
+    }
+    val resolvedKeystore = File(keystorePath!!)
+    if (!resolvedKeystore.isFile || resolvedKeystore.length() == 0L) {
+        throw GradleException(
+            "Firma Release requerida (fail-closed): el archivo ANDROID_KEYSTORE_PATH no existe o esta vacio."
+        )
+    }
 }
 
 android {
@@ -15,26 +61,37 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "org.trazabilidad.trazabilidad_android_b"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // SessionVault requiere API >= 23 para AndroidKeyStore + KeyGenParameterSpec AES-256-GCM.
+        minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    signingConfigs {
+        if (hasAllSigningInputs) {
+            create("release") {
+                storeFile = File(keystorePath!!)
+                storePassword = keystorePassword
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Production signing is configured by its owner; never use debug keys.
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            // Nunca caer a la firma debug en Release.
+            if (hasAllSigningInputs) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 }

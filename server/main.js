@@ -1,20 +1,25 @@
 import { connectDatabase } from "./db.js";
 import { compose } from "./composition.js";
-import { createApp } from "./http.js";
-import { redisCache } from "./adapters/public-cache.js";
-const db = await connectDatabase();
+import { createApp, parseTrustProxyHops } from "./http.js";
+import {
+  redisCache,
+  resolveRedisConfigFromEnv,
+} from "./adapters/public-cache.js";
 const port = Number(process.env.PORT || 3000);
 if (
   process.env.NODE_ENV === "production" &&
   !process.env.APP_ORIGIN?.startsWith("https://")
 )
   throw Error("Producción requiere APP_ORIGIN HTTPS.");
-const cache = redisCache(process.env.REDIS_URL);
+const trustProxyHops = parseTrustProxyHops(process.env.TRUST_PROXY_HOPS);
+const db = await connectDatabase();
+const cache = redisCache(resolveRedisConfigFromEnv(process.env));
 const app = createApp({
   db,
   services: compose(db, { cache, log: console.log }),
   origin: process.env.APP_ORIGIN || "http://localhost:" + port,
   production: process.env.NODE_ENV === "production",
+  trustProxyHops,
 });
 export const server = app.listen(port, process.env.HOST || "127.0.0.1", () =>
   console.log(JSON.stringify({ event: "server_started", port })),

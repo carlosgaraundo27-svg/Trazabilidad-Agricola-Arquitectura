@@ -10,6 +10,8 @@ __pycache__/
 .env.local
 .env.*
 !.env.example
+!.env.prod.example
+secrets/
 
 # IDEs y editores
 .vscode/

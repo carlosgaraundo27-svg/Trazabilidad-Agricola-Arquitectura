@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { connectDatabase } from "../../server/db.js";
+import { compose } from "../../server/composition.js";
 import { ids } from "../../scripts/seed.js";
 import {
   formatParcelName,
@@ -13,14 +14,35 @@ const MOCK_TILE_PNG = Buffer.from(
   "base64",
 );
 
-async function loginAs(page, email) {
-  await page.getByLabel("Correo electrónico").fill(email);
-  await page.getByLabel("Contraseña").fill(process.env.DEMO_PASSWORD);
-  await page.getByRole("button", { name: "Ingresar", exact: true }).click();
+async function openSessionAs(page, baseURL, email) {
+  const db = await connectDatabase();
+  let token;
+  try {
+    const services = compose(db);
+    token = (await services.access.login(email, process.env.DEMO_PASSWORD))
+      .token;
+  } finally {
+    await db.close();
+  }
+  await page.context().clearCookies();
+  await page.context().addCookies([
+    {
+      name: "session",
+      value: token,
+      url: new URL("/api/v1", baseURL).toString(),
+      httpOnly: true,
+      sameSite: "Strict",
+    },
+  ]);
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Cerrar sesión" }),
+  ).toBeVisible();
 }
 
 test("GEO-01: selector interactivo, persistencia, módulos autorizados, CSP y privacidad QR", async ({
   page,
+  baseURL,
 }) => {
   const pageErrors = [];
   const cspViolations = [];
@@ -65,8 +87,7 @@ test("GEO-01: selector interactivo, persistencia, módulos autorizados, CSP y pr
   const producerName = "Productor Geo " + suffix;
   const parcelName = "Parcela Ayacucho " + suffix;
 
-  await page.goto("/");
-  await loginAs(page, "admin@example.test");
+  await openSessionAs(page, baseURL, "admin@example.test");
 
   // 1. Crear productor
   await page
@@ -263,8 +284,7 @@ test("GEO-01: selector interactivo, persistencia, módulos autorizados, CSP y pr
   }
 
   // 9. Cosecha (Harvest): seleccionar parcela muestra ubicación y cambia al cambiar parcela; POST /pre-lots no envía lat/lng
-  await page.getByRole("button", { name: "Cerrar sesión" }).click();
-  await loginAs(page, "campo@example.test");
+  await openSessionAs(page, baseURL, "campo@example.test");
 
   await page
     .getByRole("combobox", { name: "Productor", exact: true })
@@ -326,8 +346,7 @@ test("GEO-01: selector interactivo, persistencia, módulos autorizados, CSP y pr
   const preLotId = await page.getByTestId("prelot-id").textContent();
 
   // 10. Acopio (ReceiptForm + Lots): seleccionar pre-lote muestra ubicación exacta del origen
-  await page.getByRole("button", { name: "Cerrar sesión" }).click();
-  await loginAs(page, "acopio@example.test");
+  await openSessionAs(page, baseURL, "acopio@example.test");
   await page.getByRole("button", { name: "Acopio" }).click();
   await page.locator("#receipt-prelot").selectOption(preLotId);
 
@@ -348,11 +367,7 @@ test("GEO-01: selector interactivo, persistencia, módulos autorizados, CSP y pr
   });
 
   // 11. Aislamiento entre organizaciones: otro@example.test no ve la parcela creada
-  await page.getByRole("button", { name: "Cerrar sesión" }).click();
-  await loginAs(page, "otro@example.test");
-  await expect(
-    page.getByRole("button", { name: "Cerrar sesión" }),
-  ).toBeVisible();
+  await openSessionAs(page, baseURL, "otro@example.test");
   const otherParcels = await page.evaluate(async () => {
     const res = await fetch("/api/v1/parcels", { credentials: "same-origin" });
     return { status: res.status, body: await res.json() };

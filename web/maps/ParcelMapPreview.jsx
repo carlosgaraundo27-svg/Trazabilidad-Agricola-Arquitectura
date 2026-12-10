@@ -56,7 +56,11 @@ function PreviewFitViewport({ L, useMap, markers, coordsKey }) {
       const bounds = L.latLngBounds(
         markers.map((m) => [m.latitude, m.longitude]),
       );
-      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 15 });
+      map.fitBounds(bounds, {
+        padding: [32, 32],
+        maxZoom: 15,
+        animate: false,
+      });
     }
   }, [L, map, markers, coordsKey]);
   return null;
@@ -86,6 +90,9 @@ function PreviewLeafletMap({
       center={center}
       zoom={markers.length === 1 ? SELECTED_MAP_ZOOM : OVERVIEW_MAP_ZOOM}
       scrollWheelZoom={false}
+      zoomAnimation={false}
+      fadeAnimation={false}
+      markerZoomAnimation={false}
       aria-label="Mapa de ubicación de parcelas"
     >
       <TileLayer

@@ -129,6 +129,9 @@ function PickerLeafletMap({
           : DEFAULT_MAP_ZOOM
       }
       scrollWheelZoom
+      zoomAnimation={false}
+      fadeAnimation={false}
+      markerZoomAnimation={false}
       aria-label="Mapa interactivo para seleccionar la ubicación de la parcela"
     >
       <TileLayer

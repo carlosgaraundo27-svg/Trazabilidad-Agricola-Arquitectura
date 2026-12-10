@@ -85,43 +85,33 @@ jobs:
           path: coverage/dart/
           if-no-files-found: error
           retention-days: 14
-      - name: Compilar APK Release AOT estructural (ofuscado, sin firma productiva)
+      - name: Compilar APK y AAB Release AOT estructurales (ofuscados, no firmados ni distribuibles)
         working-directory: clients/android_b
         env:
           ORG_GRADLE_PROJECT_REQUIRE_RELEASE_SIGNING: "false"
           REQUIRE_RELEASE_SIGNING: "false"
         run: |
+          set -euo pipefail
           flutter build apk --release \
             --obfuscate \
             --split-debug-info=build/symbols \
             --dart-define=API_ORIGIN=https://traza.example.test
+          flutter build appbundle --release \
+            --obfuscate \
+            --split-debug-info=build/symbols \
+            --dart-define=API_ORIGIN=https://traza.example.test
           APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+          AAB_PATH="build/app/outputs/bundle/release/app-release.aab"
           MAPPING_PATH="build/app/outputs/mapping/release/mapping.txt"
           test -s "$APK_PATH"
+          test -s "$AAB_PATH"
           test -s "$MAPPING_PATH"
           ls -la build/symbols/app.android-*.symbols
-          sha256sum "$APK_PATH" "$MAPPING_PATH"
-      - name: Prueba negativa fail-closed (assembleRelease debe fallar sin firma)
-        working-directory: clients/android_b/android
-        run: |
-          test -z "${ANDROID_KEYSTORE_PATH:-}"
-          OUT_LOG="$(mktemp)"
-          trap 'rm -f "$OUT_LOG"' EXIT
-          if ./gradlew assembleRelease -PREQUIRE_RELEASE_SIGNING=true >"$OUT_LOG" 2>&1; then
-            cat "$OUT_LOG" >&2
-            echo "ERROR: assembleRelease no fallo sin credenciales de firma." >&2
-            exit 1
-          fi
-          if ! grep -q "Firma Release requerida (fail-closed)" "$OUT_LOG"; then
-            cat "$OUT_LOG" >&2
-            echo "ERROR: assembleRelease fallo por una causa distinta a la guarda fail-closed." >&2
-            exit 1
-          fi
-          echo "OK: guarda fail-closed verificada en assembleRelease sin credenciales."
-      - name: Inspeccionar AndroidManifest.xml empaquetado del APK Release (fail-closed)
+          sha256sum "$APK_PATH" "$AAB_PATH" "$MAPPING_PATH"
+      - name: Inspeccionar manifiestos empaquetados (APK y AAB) y simbolos (fail-closed)
         working-directory: clients/android_b
         run: |
-          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+          set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           AAPT2="$(command -v aapt2 || true)"
           if [ -z "$AAPT2" ] && [ -d "$SDK_ROOT/build-tools" ]; then
@@ -131,75 +121,46 @@ jobs:
           if [ -z "$APKANALYZER" ] && [ -d "$SDK_ROOT/cmdline-tools" ]; then
             APKANALYZER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name apkanalyzer 2>/dev/null | sort -V | tail -n 1 || true)"
           fi
-          export APK_PATH AAPT2 APKANALYZER
-          python3 - <<'PY'
-          import os, re, subprocess, sys, xml.etree.ElementTree as ET, zipfile
-          apk_path = os.environ["APK_PATH"]
-          aapt2 = os.environ.get("AAPT2", "").strip()
-          apkanalyzer = os.environ.get("APKANALYZER", "").strip()
-          with zipfile.ZipFile(apk_path, "r") as zf:
-              names = zf.namelist()
-              if "AndroidManifest.xml" not in names:
-                  sys.exit("ERROR: AndroidManifest.xml ausente en APK.")
-              nsc_files = [n for n in names if "network_security_config" in n.lower()]
-              if nsc_files:
-                  sys.exit(f"ERROR: network_security_config presente en Release APK: {nsc_files}")
-          if aapt2:
-              tree = subprocess.run(
-                  [aapt2, "dump", "xmltree", apk_path, "--file", "AndroidManifest.xml"],
-                  check=True, capture_output=True, text=True
-              ).stdout
-              in_app, app_indent, attrs = False, None, {}
-              for line in tree.splitlines():
-                  stripped = line.lstrip(" ")
-                  indent = len(line) - len(stripped)
-                  if not in_app:
-                      if re.match(r"^E:\s+application\b", stripped):
-                          in_app, app_indent = True, indent
-                      continue
-                  if indent <= app_indent or stripped.startswith("E:"):
-                      break
-                  if stripped.startswith("A:"):
-                      m = re.match(r"^A:\s+(?:[^=\s]+:)?([A-Za-z0-9_]+)(?:\([^)]*\))?=(.+)$", stripped)
-                      if m:
-                          attrs[m.group(1)] = m.group(2).strip()
-              if not in_app:
-                  sys.exit("ERROR: nodo E: application ausente en salida aapt2.")
-              is_false = lambda v: v is not None and (v.lower() == "false" or v.endswith(")0x0") or v == "0x0")
-              cleartext = attrs.get("usesCleartextTraffic")
-              debuggable = attrs.get("debuggable")
-              allow_backup = attrs.get("allowBackup")
-              nsc = attrs.get("networkSecurityConfig")
-              print(f"aapt2: usesCleartextTraffic={cleartext!r} debuggable={debuggable!r} allowBackup={allow_backup!r} networkSecurityConfig={nsc!r}")
-              if not is_false(cleartext):
-                  sys.exit(f"ERROR: usesCleartextTraffic debe ser false, obtenido {cleartext!r}")
-              if debuggable is not None and not is_false(debuggable):
-                  sys.exit(f"ERROR: debuggable debe ser false/ausente, obtenido {debuggable!r}")
-              if not is_false(allow_backup):
-                  sys.exit(f"ERROR: allowBackup debe ser false, obtenido {allow_backup!r}")
-              if nsc is not None:
-                  sys.exit(f"ERROR: networkSecurityConfig no permitido en Release: {nsc!r}")
-              print("OK: manifiesto empaquetado del APK Release validado via aapt2.")
-          elif apkanalyzer:
-              xml_text = subprocess.run(
-                  [apkanalyzer, "manifest", "print", apk_path],
-                  check=True, capture_output=True, text=True
-              ).stdout
-              ns = "{http://schemas.android.com/apk/res/android}"
-              app = ET.fromstring(xml_text).find("application")
-              if app is None:
-                  sys.exit("ERROR: nodo <application> ausente.")
-              cleartext = app.attrib.get(f"{ns}usesCleartextTraffic")
-              debuggable = app.attrib.get(f"{ns}debuggable", "false")
-              allow_backup = app.attrib.get(f"{ns}allowBackup")
-              nsc = app.attrib.get(f"{ns}networkSecurityConfig")
-              print(f"apkanalyzer: usesCleartextTraffic={cleartext!r} debuggable={debuggable!r} allowBackup={allow_backup!r} networkSecurityConfig={nsc!r}")
-              if cleartext != "false" or debuggable != "false" or allow_backup != "false" or nsc is not None:
-                  sys.exit("ERROR: atributos de seguridad de AndroidManifest.xml invalidos en Release.")
-              print("OK: manifiesto empaquetado del APK Release validado via apkanalyzer.")
-          else:
-              sys.exit("ERROR: no se encontro aapt2 ni apkanalyzer en el runner (fallo cerrado).")
-          PY
+          export AAPT2 APKANALYZER
+          python3 ../../scripts/android/verify_release_artifacts.py verify-apk build/app/outputs/flutter-apk/app-release.apk
+          python3 ../../scripts/android/verify_release_artifacts.py verify-aab build/app/outputs/bundle/release/app-release.aab
+          python3 ../../scripts/android/verify_release_artifacts.py verify-symbols build/app/outputs/mapping/release/mapping.txt build/symbols
+      - name: Prueba negativa fail-closed (assembleRelease, bundleRelease y firma parcial deben fallar)
+        working-directory: clients/android_b/android
+        run: |
+          set -euo pipefail
+          test -z "${ANDROID_KEYSTORE_PATH:-}"
+          OUT_LOG="$(mktemp)"
+          trap 'rm -f "$OUT_LOG"' EXIT
+          for task in assembleRelease bundleRelease; do
+            if ./gradlew "$task" >"$OUT_LOG" 2>&1; then
+              cat "$OUT_LOG" >&2
+              echo "ERROR: $task no fallo sin credenciales de firma." >&2
+              exit 1
+            fi
+            if ! grep -q "Firma Release requerida (fail-closed)" "$OUT_LOG"; then
+              cat "$OUT_LOG" >&2
+              echo "ERROR: $task fallo por una causa distinta a la guarda fail-closed." >&2
+              exit 1
+            fi
+            echo "OK: guarda fail-closed verificada en $task sin credenciales."
+          done
+          if ANDROID_KEY_ALIAS="partial-only" ./gradlew assembleRelease -PREQUIRE_RELEASE_SIGNING=false >"$OUT_LOG" 2>&1; then
+            cat "$OUT_LOG" >&2
+            echo "ERROR: configuracion de firma parcial no fallo con REQUIRE_RELEASE_SIGNING=false." >&2
+            exit 1
+          fi
+          if ! grep -q "Firma Release requerida (fail-closed)" "$OUT_LOG"; then
+            cat "$OUT_LOG" >&2
+            echo "ERROR: firma parcial fallo por una causa distinta a la guarda fail-closed." >&2
+            exit 1
+          fi
+          echo "OK: configuracion de firma parcial rechazada incluso con REQUIRE_RELEASE_SIGNING=false."
+      - name: Limpiar artefactos Release estructurales no firmados del workspace CI
+        if: always()
+        working-directory: clients/android_b
+        run: |
+          rm -rf build/app/outputs/flutter-apk build/app/outputs/bundle build/app/outputs/mapping build/symbols
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 10

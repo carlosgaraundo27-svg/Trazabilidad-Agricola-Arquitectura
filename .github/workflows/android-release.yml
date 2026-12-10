@@ -39,16 +39,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [[ ! "$API_ORIGIN" =~ ^https://[^[:space:]/@]+(:[0-9]+)?$ ]]; then
-            echo "ERROR: api_origin debe ser una URL HTTPS valida sin credenciales ni ruta." >&2
-            exit 1
-          fi
-          case "$API_ORIGIN" in
-            *localhost*|*127.0.0.*|*10.0.2.2*|*.local*|*.example.test*)
-              echo "ERROR: api_origin no puede apuntar a hosts locales ni dominios sinteticos." >&2
-              exit 1
-              ;;
-          esac
+          python3 ../../scripts/android/verify_release_artifacts.py validate-api-origin "$API_ORIGIN"
           for var in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             if [ -z "${!var:-}" ]; then
               echo "ERROR: falta secreto obligatorio de firma ($var)." >&2
@@ -107,22 +98,28 @@ jobs:
             --split-debug-info=build/symbols \
             --dart-define="API_ORIGIN=${API_ORIGIN}"
 
-      - name: Verificar firmas, manifiesto empaquetado y checksums SHA-256
+      - name: Verificar firmas, manifiestos empaquetados y checksums SHA-256
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           APKSIGNER="$(find "$SDK_ROOT/build-tools" -maxdepth 2 -type f -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          AAPT2="$(find "$SDK_ROOT/build-tools" -maxdepth 2 -type f -name aapt2 2>/dev/null | sort -V | tail -n 1 || true)"
+          APKANALYZER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name apkanalyzer 2>/dev/null | sort -V | tail -n 1 || true)"
           test -n "$APKSIGNER"
+          export AAPT2 APKANALYZER
           AAB_PATH="build/app/outputs/bundle/release/app-release.aab"
           MAPPING_PATH="build/app/outputs/mapping/release/mapping.txt"
           test -s "$AAB_PATH"
           test -s "$MAPPING_PATH"
           jarsigner -verify -strict "$AAB_PATH" >/dev/null
+          python3 ../../scripts/android/verify_release_artifacts.py verify-aab "$AAB_PATH"
+          python3 ../../scripts/android/verify_release_artifacts.py verify-symbols "$MAPPING_PATH" build/symbols
           mkdir -p build/release-dist
           cp "$AAB_PATH" build/release-dist/
           for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
             test -s "$apk"
             "$APKSIGNER" verify --verbose "$apk" >/dev/null
+            python3 ../../scripts/android/verify_release_artifacts.py verify-apk "$apk"
             cp "$apk" build/release-dist/
           done
           (cd build/release-dist && sha256sum app-release.aab app-*-release.apk > SHA256SUMS.txt)

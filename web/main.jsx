@@ -16,6 +16,15 @@ import {
 import { performLogout } from "./sessionState.js";
 import { parseDateTimeToIso } from "./measurements/dateValidation.js";
 import heroCampoUrl from "./assets/hero-campo.jpg";
+import { ParcelLocationPicker } from "./maps/ParcelLocationPicker.jsx";
+import {
+  ParcelLocationSummary,
+  ParcelMapPreview,
+} from "./maps/ParcelMapPreview.jsx";
+import {
+  formatCoordinatePair,
+  isValidCoordinatePair,
+} from "./maps/mapConfig.js";
 
 export function Field({ label, hint, ...props }) {
   return (
@@ -235,9 +244,211 @@ export function Login({ onLogin }) {
   );
 }
 
+export function ParcelRegistryView({
+  parcels,
+  filteredParcels,
+  visibleParcels,
+  producerMap,
+  producers,
+  overviewParcels,
+  showOverviewMap,
+  onToggleOverviewMap,
+  selectedParcelPreview,
+  onSelectParcelPreview,
+  onClosePreview,
+  query,
+  onQueryChange,
+  producerFilter,
+  onProducerFilterChange,
+  safePage,
+  totalPages,
+  onPageChange,
+  mapClient = null,
+}) {
+  return (
+    <section className="register">
+      <div className="register-header-row">
+        <h2>
+          Parcelas registradas <span className="count">{parcels.length}</span>
+        </h2>
+        {parcels.length > 0 && (
+          <button
+            type="button"
+            className="secondary parcel-location-trigger"
+            aria-expanded={showOverviewMap}
+            onClick={onToggleOverviewMap}
+          >
+            <Icon name="map" size={15} />
+            <span>
+              {showOverviewMap ? "Ocultar mapa general" : "Ver mapa general"}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {showOverviewMap && parcels.length > 0 && (
+        <ParcelMapPreview
+          parcels={overviewParcels}
+          variant="overview"
+          onClose={onToggleOverviewMap}
+          mapClient={mapClient}
+        />
+      )}
+
+      {selectedParcelPreview && (
+        <ParcelMapPreview
+          parcel={{
+            id: selectedParcelPreview.id,
+            parcelName: selectedParcelPreview.name,
+            producerName:
+              producerMap.get(selectedParcelPreview.producerId) ?? "",
+            latitude: selectedParcelPreview.latitude,
+            longitude: selectedParcelPreview.longitude,
+          }}
+          onClose={onClosePreview}
+          mapClient={mapClient}
+        />
+      )}
+
+      {parcels.length > 0 && (
+        <FilterBar
+          searchId="parcel-search"
+          searchLabel="Buscar parcelas"
+          placeholder="Buscar por nombre de parcela, productor o coordenadas…"
+          query={query}
+          onQueryChange={onQueryChange}
+          statusId="parcel-producer-filter"
+          statusLabel="Productor"
+          allLabel="Todos los productores"
+          statusValue={producerFilter}
+          onStatusChange={onProducerFilterChange}
+          statusOptions={producers.map((pr) => ({
+            value: pr.id,
+            label: formatProducerName(pr.name),
+            count: parcels.filter((pa) => pa.producerId === pr.id).length,
+          }))}
+          totalCount={parcels.length}
+          filteredCount={filteredParcels.length}
+          itemLabel="parcelas"
+        />
+      )}
+
+      {!parcels.length ? (
+        <p>Aún no hay parcelas. Registra un productor para comenzar.</p>
+      ) : !visibleParcels.length ? (
+        <p className="muted">
+          No se encontraron parcelas con los criterios ingresados.
+        </p>
+      ) : (
+        <>
+          <div className="data-table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Parcela</th>
+                  <th>Productor</th>
+                  <th>Coordenadas (Lat, Lon)</th>
+                  <th>Mapa</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleParcels.map((p) => {
+                  const compactCoords =
+                    formatCoordinatePair(
+                      Number(p.latitude),
+                      Number(p.longitude),
+                    ) || `${p.latitude}, ${p.longitude}`;
+                  return (
+                    <tr key={p.id}>
+                      <td>
+                        <strong>{formatParcelName(p.name)}</strong>
+                      </td>
+                      <td>
+                        {formatProducerName(
+                          producerMap.get(p.producerId) ?? "",
+                        )}
+                      </td>
+                      <td>
+                        <code>{compactCoords}</code>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="secondary parcel-location-trigger"
+                          onClick={() => onSelectParcelPreview(p)}
+                        >
+                          <Icon name="map" size={14} />
+                          <span>Ver mapa</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {totalPages > 1 && (
+            <nav className="pagination" aria-label="Páginas de parcelas">
+              <button
+                type="button"
+                className="secondary"
+                disabled={safePage <= 1}
+                onClick={() => onPageChange(Math.max(1, safePage - 1))}
+              >
+                Página anterior
+              </button>
+              <span className="muted">
+                Página {safePage} de {totalPages}
+              </span>
+              <button
+                type="button"
+                className="secondary"
+                disabled={safePage >= totalPages}
+                onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
+              >
+                Página siguiente
+              </button>
+            </nav>
+          )}
+        </>
+      )}
+
+      <p className="muted" style={{ marginTop: "1rem" }}>
+        La asignación de recolectores se administra desde la configuración de
+        datos de ejemplo del entorno.
+      </p>
+    </section>
+  );
+}
+
+export function HarvestOriginLocation({
+  selectedParcelId,
+  parcelMap,
+  producerMap,
+  mapClient = null,
+}) {
+  const selectedParcel = selectedParcelId
+    ? parcelMap.get(selectedParcelId)
+    : null;
+  if (!selectedParcel) return null;
+  return (
+    <ParcelLocationSummary
+      key={selectedParcel.id}
+      parcelName={selectedParcel.name}
+      producerName={producerMap.get(selectedParcel.producerId) ?? ""}
+      latitude={selectedParcel.latitude}
+      longitude={selectedParcel.longitude}
+      mapClient={mapClient}
+    />
+  );
+}
+
 export function Admin() {
   const [producers, setProducers] = useState([]),
     [parcels, setParcels] = useState([]),
+    [parcelLocation, setParcelLocation] = useState(null),
+    [selectedParcelPreview, setSelectedParcelPreview] = useState(null),
+    [showOverviewMap, setShowOverviewMap] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(true),
@@ -264,11 +475,18 @@ export function Admin() {
 
   async function create(event, path) {
     event.preventDefault();
+    if (busy) return;
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
     if (path === "/parcels") {
-      values.latitude = Number(values.latitude);
-      values.longitude = Number(values.longitude);
+      if (!isValidCoordinatePair(parcelLocation?.lat, parcelLocation?.lng)) {
+        setError(
+          "Selecciona una ubicación válida en el mapa antes de guardar la parcela.",
+        );
+        return;
+      }
+      values.latitude = parcelLocation.lat;
+      values.longitude = parcelLocation.lng;
     }
     setBusy(true);
     setError("");
@@ -276,6 +494,9 @@ export function Admin() {
     try {
       const item = await api(path, { method: "POST", body: values });
       form.reset();
+      if (path === "/parcels") {
+        setParcelLocation(null);
+      }
       setMessage("Registro guardado: " + item.name);
       await load();
     } catch (e) {
@@ -304,6 +525,23 @@ export function Admin() {
       ]);
     });
   }, [parcels, producerFilter, producerMap, query]);
+
+  const overviewParcels = useMemo(
+    () =>
+      filteredParcels.map((p) => ({
+        id: p.id,
+        parcelName: p.name,
+        producerName: producerMap.get(p.producerId) ?? "",
+        latitude: p.latitude,
+        longitude: p.longitude,
+      })),
+    [filteredParcels, producerMap],
+  );
+
+  const canSaveParcel =
+    !busy &&
+    producers.length > 0 &&
+    isValidCoordinatePair(parcelLocation?.lat, parcelLocation?.lng);
 
   const totalPages = Math.max(1, Math.ceil(filteredParcels.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -363,132 +601,44 @@ export function Admin() {
               hint="Identificador de campo o sector de cultivo."
               required
             />
-            <div className="coordinates">
-              <Field
-                label="Latitud"
-                name="latitude"
-                type="number"
-                min="-90"
-                max="90"
-                step="any"
-                placeholder="-12.0500"
-                required
-              />
-              <Field
-                label="Longitud"
-                name="longitude"
-                type="number"
-                min="-180"
-                max="180"
-                step="any"
-                placeholder="-76.9500"
-                required
-              />
-            </div>
-            <button type="submit" disabled={busy || !producers.length}>
+            <ParcelLocationPicker
+              value={parcelLocation}
+              onChange={setParcelLocation}
+              disabled={busy}
+            />
+            <button type="submit" disabled={!canSaveParcel}>
               Guardar parcela
             </button>
           </form>
         </section>
       </div>
 
-      <section className="register">
-        <h2>
-          Parcelas registradas <span className="count">{parcels.length}</span>
-        </h2>
-
-        {parcels.length > 0 && (
-          <FilterBar
-            searchId="parcel-search"
-            searchLabel="Buscar parcelas"
-            placeholder="Buscar por nombre de parcela, productor o coordenadas…"
-            query={query}
-            onQueryChange={setQuery}
-            statusId="parcel-producer-filter"
-            statusLabel="Productor"
-            allLabel="Todos los productores"
-            statusValue={producerFilter}
-            onStatusChange={setProducerFilter}
-            statusOptions={producers.map((pr) => ({
-              value: pr.id,
-              label: formatProducerName(pr.name),
-              count: parcels.filter((pa) => pa.producerId === pr.id).length,
-            }))}
-            totalCount={parcels.length}
-            filteredCount={filteredParcels.length}
-            itemLabel="parcelas"
-          />
-        )}
-
-        {!parcels.length ? (
-          <p>Aún no hay parcelas. Registra un productor para comenzar.</p>
-        ) : !visibleParcels.length ? (
-          <p className="muted">
-            No se encontraron parcelas con los criterios ingresados.
-          </p>
-        ) : (
-          <>
-            <div className="data-table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Parcela</th>
-                    <th>Productor</th>
-                    <th>Coordenadas (Lat, Lon)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleParcels.map((p) => (
-                    <tr key={p.id}>
-                      <td>
-                        <strong>{formatParcelName(p.name)}</strong>
-                      </td>
-                      <td>
-                        {formatProducerName(
-                          producerMap.get(p.producerId) ?? "",
-                        )}
-                      </td>
-                      <td>
-                        <code>
-                          {p.latitude}, {p.longitude}
-                        </code>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {totalPages > 1 && (
-              <nav className="pagination" aria-label="Páginas de parcelas">
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={safePage <= 1}
-                  onClick={() => setPage((n) => Math.max(1, n - 1))}
-                >
-                  Página anterior
-                </button>
-                <span className="muted">
-                  Página {safePage} de {totalPages}
-                </span>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setPage((n) => Math.min(totalPages, n + 1))}
-                >
-                  Página siguiente
-                </button>
-              </nav>
-            )}
-          </>
-        )}
-
-        <p className="muted" style={{ marginTop: "1rem" }}>
-          La asignación de recolectores se administra desde la configuración de
-          datos de ejemplo del entorno.
-        </p>
-      </section>
+      <ParcelRegistryView
+        parcels={parcels}
+        filteredParcels={filteredParcels}
+        visibleParcels={visibleParcels}
+        producerMap={producerMap}
+        producers={producers}
+        overviewParcels={overviewParcels}
+        showOverviewMap={showOverviewMap}
+        onToggleOverviewMap={() => {
+          setShowOverviewMap((prev) => !prev);
+          setSelectedParcelPreview(null);
+        }}
+        selectedParcelPreview={selectedParcelPreview}
+        onSelectParcelPreview={(p) => {
+          setShowOverviewMap(false);
+          setSelectedParcelPreview(p);
+        }}
+        onClosePreview={() => setSelectedParcelPreview(null)}
+        query={query}
+        onQueryChange={setQuery}
+        producerFilter={producerFilter}
+        onProducerFilterChange={setProducerFilter}
+        safePage={safePage}
+        totalPages={totalPages}
+        onPageChange={setPage}
+      />
     </>
   );
 }
@@ -502,6 +652,7 @@ export function Harvest() {
     [parcels, setParcels] = useState([]),
     [lots, setLots] = useState([]),
     [producer, setProducer] = useState(""),
+    [selectedParcelId, setSelectedParcelId] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(true),
     [saved, setSaved] = useState(null),
@@ -561,6 +712,7 @@ export function Harvest() {
       attempt.current = null;
       form.reset();
       setProducer("");
+      setSelectedParcelId("");
       await load();
       setTimeout(() => confirmation.current?.focus(), 0);
     } catch (e) {
@@ -668,7 +820,10 @@ export function Harvest() {
                 label="Productor"
                 name="producerId"
                 value={producer}
-                onChange={(e) => setProducer(e.target.value)}
+                onChange={(e) => {
+                  setProducer(e.target.value);
+                  setSelectedParcelId("");
+                }}
                 hint="Selecciona primero el productor para filtrar sus parcelas."
                 required
               >
@@ -682,6 +837,8 @@ export function Harvest() {
                 label="Parcela asignada"
                 name="parcelId"
                 key={producer}
+                value={selectedParcelId}
+                onChange={(e) => setSelectedParcelId(e.target.value)}
                 required
                 disabled={!producer}
                 hint="Solo aparecen las parcelas asignadas a tu usuario."
@@ -694,6 +851,11 @@ export function Harvest() {
                     </option>
                   ))}
               </Select>
+              <HarvestOriginLocation
+                selectedParcelId={selectedParcelId}
+                parcelMap={parcelMap}
+                producerMap={producerMap}
+              />
             </fieldset>
 
             <fieldset>

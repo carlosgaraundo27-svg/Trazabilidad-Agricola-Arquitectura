@@ -172,9 +172,12 @@ describe("Fase 32 — Endurecimiento HTTP, trust proxy, Cache-Control y secretos
         expect(health.headers.get("strict-transport-security")).toBe(
           "max-age=31536000; includeSubDomains",
         );
-        expect(health.headers.get("content-security-policy")).toContain(
-          "upgrade-insecure-requests",
+        const csp = health.headers.get("content-security-policy") || "";
+        expect(csp).toContain("upgrade-insecure-requests");
+        expect(csp).toContain(
+          "img-src 'self' data: https://tile.openstreetmap.org",
         );
+        expect(csp).not.toMatch(/img-src[^;]*\*/);
       });
     } finally {
       rmSync(fixtureDir, { recursive: true, force: true });

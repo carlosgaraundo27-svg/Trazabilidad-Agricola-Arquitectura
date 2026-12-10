@@ -1,0 +1,327 @@
+/* GEO-01: Estilos cartográficos integrados con la identidad visual de TRAZA */
+
+.map-picker-section {
+  margin: 1rem 0 1.15rem;
+  padding: 1rem;
+  background: var(--green-tint);
+  border: 1px solid #c7decb;
+  border-radius: var(--radius-md);
+}
+
+.map-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+
+.map-picker-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--forest);
+  margin: 0;
+}
+
+.map-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.map-status-badge.is-selected {
+  background: var(--green-soft);
+  color: var(--forest);
+  border-color: #95d5b2;
+}
+
+.map-status-badge.is-empty {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border-color: #f0d399;
+}
+
+.map-help-text {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.map-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.45rem 0.8rem;
+  min-height: 2.2rem;
+  font-size: 0.82rem;
+}
+
+.map-canvas-frame {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid #b9d3c0;
+  background: #e9f2ec;
+  box-shadow: inset 0 1px 3px rgba(27, 67, 50, 0.08);
+}
+
+.map-canvas-frame:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.map-canvas-interactive {
+  height: 310px;
+}
+
+.map-canvas-preview {
+  height: 230px;
+}
+
+.map-canvas-overview {
+  height: 360px;
+}
+
+.map-canvas-frame .leaflet-container {
+  width: 100%;
+  height: 100%;
+  font-family: inherit;
+  z-index: 1;
+}
+
+.map-canvas-frame .leaflet-control-attribution {
+  font-size: 0.7rem;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--muted);
+}
+
+.map-canvas-frame .leaflet-popup-content-wrapper {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+}
+
+.map-canvas-frame .leaflet-popup-content {
+  margin: 0.65rem 0.8rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.map-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.map-overlay-notice {
+  position: absolute;
+  left: 0.65rem;
+  bottom: 0.65rem;
+  z-index: 500;
+  max-width: calc(100% - 1.3rem);
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--forest);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+
+.map-overlay-notice.is-error {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border-color: #ebc984;
+}
+
+.traza-map-pin {
+  background: transparent;
+  border: none;
+}
+
+.traza-pin-svg {
+  display: block;
+  filter: drop-shadow(0 3px 4px rgba(27, 67, 50, 0.35));
+}
+
+.map-coords-readout {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+}
+
+.map-coords-readout code {
+  font-weight: 700;
+  color: var(--forest);
+}
+
+.map-manual-inputs {
+  margin-top: 0.7rem;
+}
+
+.map-inline-alert {
+  margin: 0.55rem 0 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid #f1c4c6;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.map-provider-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* Previsualización de parcela y mapa general */
+.map-preview-card {
+  margin-top: 0.75rem;
+  padding: 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.map-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+
+.map-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.map-preview-meta strong {
+  color: var(--forest);
+  font-size: 0.92rem;
+}
+
+.map-preview-meta span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.parcel-location-bar {
+  margin-top: 0.55rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--green-tint);
+  border: 1px solid #cfe3d5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.parcel-location-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--forest);
+}
+
+.parcel-location-info code {
+  font-size: 0.78rem;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+}
+
+.parcel-location-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.65rem;
+  min-height: 2rem;
+  font-size: 0.78rem;
+}
+
+.register-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.register-header-row h2 {
+  margin: 0;
+}
+
+.map-popup-title {
+  display: block;
+  color: var(--forest);
+  font-weight: 700;
+  margin-bottom: 0.15rem;
+}
+
+.map-popup-sub {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin-bottom: 0.25rem;
+}
+
+@media (max-width: 640px) {
+  .map-canvas-interactive {
+    height: 250px;
+  }
+
+  .map-canvas-overview {
+    height: 280px;
+  }
+
+  .map-canvas-preview {
+    height: 200px;
+  }
+}

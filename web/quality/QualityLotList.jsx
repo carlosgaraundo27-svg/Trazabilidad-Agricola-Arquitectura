@@ -5,6 +5,7 @@ import {
   formatProducerName,
   matchesSearch,
 } from "../displayFormat.js";
+import { ParcelLocationSummary } from "../maps/ParcelMapPreview.jsx";
 
 const results = {
   accepted: { label: "Aprobado", tone: "success" },
@@ -33,6 +34,7 @@ function lotQualityMeta(lot) {
 
 export function QualityLotList({
   lots,
+  parcelLocations = null,
   actions,
   busy,
   pending,
@@ -106,6 +108,10 @@ export function QualityLotList({
         <ul className="lot-list">
           {filtered.map((l) => {
             const meta = lotQualityMeta(l);
+            const firstOrigin = l.contributions?.[0]?.origin;
+            const parcelLoc = parcelLocations?.get(
+              l.parcelId ?? firstOrigin?.parcelId,
+            );
             return (
               <li key={l.id} data-testid="quality-lot">
                 <div className="receipt-heading">
@@ -119,12 +125,22 @@ export function QualityLotList({
                 <small>{l.id}</small>
                 <p>
                   <strong>
-                    {formatProducerName(
-                      l.contributions[0]?.origin.producerName,
-                    )}
+                    {formatProducerName(firstOrigin?.producerName)}
                   </strong>{" "}
-                  / {formatParcelName(l.contributions[0]?.origin.parcelName)}
+                  / {formatParcelName(firstOrigin?.parcelName)}
                 </p>
+                {parcelLoc && (
+                  <ParcelLocationSummary
+                    compact
+                    label="Ubicación de origen"
+                    parcelName={firstOrigin?.parcelName ?? parcelLoc.parcelName}
+                    producerName={
+                      firstOrigin?.producerName ?? parcelLoc.producerName
+                    }
+                    latitude={parcelLoc.latitude}
+                    longitude={parcelLoc.longitude}
+                  />
+                )}
                 <p className="muted">{meta.label} · Despacho no autorizado</p>
                 <div className="action-row">
                   {l.evaluationId ? (

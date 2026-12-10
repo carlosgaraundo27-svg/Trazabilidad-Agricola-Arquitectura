@@ -1,5 +1,6 @@
 import org.gradle.api.GradleException
 import java.io.File
+import java.security.KeyStore
 
 plugins {
     id("com.android.application")
@@ -46,6 +47,20 @@ if (isReleaseTaskRequested && (requireReleaseSigning || hasAnySigningInput)) {
     if (!resolvedKeystore.isFile || resolvedKeystore.length() == 0L) {
         throw GradleException(
             "Firma Release requerida (fail-closed): el archivo ANDROID_KEYSTORE_PATH no existe o esta vacio."
+        )
+    }
+    try {
+        val ks = KeyStore.getInstance(resolvedKeystore, keystorePassword!!.toCharArray())
+        if (!ks.containsAlias(keyAliasValue)) {
+            throw GradleException(
+                "Firma Release requerida (fail-closed): el alias configurado no existe en el keystore."
+            )
+        }
+    } catch (e: GradleException) {
+        throw e
+    } catch (_: Exception) {
+        throw GradleException(
+            "Firma Release requerida (fail-closed): el keystore es invalido o las credenciales no corresponden."
         )
     }
 }

@@ -3,6 +3,7 @@ branch = True
 relative_files = True
 include =
     scripts/backup/*.py
+    scripts/android/*.py
 omit =
     tests/*
 

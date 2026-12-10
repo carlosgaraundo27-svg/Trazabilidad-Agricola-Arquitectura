@@ -5,6 +5,7 @@ import {
   formatProducerName,
   matchesSearch,
 } from "../displayFormat.js";
+import { ParcelLocationSummary } from "../maps/ParcelMapPreview.jsx";
 
 const states = {
   weighed: { label: "Pesada", tone: "info" },
@@ -14,6 +15,7 @@ const states = {
 
 export function ReceiptList({
   receipts,
+  parcelLocations = null,
   actions,
   user,
   busy,
@@ -103,6 +105,16 @@ export function ReceiptList({
                   {formatParcelName(r.origin.parcelName)} ·{" "}
                   {r.origin.localHarvestDate}
                 </p>
+                {parcelLocations?.get(r.origin.parcelId) && (
+                  <ParcelLocationSummary
+                    compact
+                    label="Origen"
+                    parcelName={r.origin.parcelName}
+                    producerName={r.origin.producerName}
+                    latitude={parcelLocations.get(r.origin.parcelId).latitude}
+                    longitude={parcelLocations.get(r.origin.parcelId).longitude}
+                  />
+                )}
                 <dl className="weights">
                   <div>
                     <dt>Declarado</dt>

@@ -1,14 +1,16 @@
 import { QualityLotList } from "./QualityLotList.jsx";
 import { EvaluationOutcome } from "./EvaluationOutcome.jsx";
 import React, { useEffect, useRef, useState } from "react";
-import { api } from "../api.js";
+import { api, listAll } from "../api.js";
 import { CaptureForm } from "./CaptureForm.jsx";
 import { ReceiptTemperatures } from "./ReceiptTemperatures.jsx";
 import { formatCenterName } from "../displayFormat.js";
+import { buildParcelLocationIndex } from "../maps/mapConfig.js";
 
 export function Quality({ centers }) {
   const [centerId, setCenterId] = useState(centers[0].id),
     [lots, setLots] = useState(null),
+    [parcelLocations, setParcelLocations] = useState(null),
     [offset, setOffset] = useState(0),
     [refresh, setRefresh] = useState(0),
     [evaluation, setEvaluation] = useState(null),
@@ -20,15 +22,29 @@ export function Quality({ centers }) {
     [pending, setPending] = useState(null);
   const focus = useRef(null);
   const actions = centers.find((c) => c.id === centerId)?.actions ?? [];
+  const canReadOrigins = actions.includes("intake:read");
 
   useEffect(() => {
     let active = true;
     setLots(null);
+    setParcelLocations(null);
     setEvaluation(null);
     setError("");
-    api(`/quality/lots?centerId=${centerId}&offset=${offset}`)
-      .then((r) => {
-        if (active) setLots(r.items);
+    const lotsPromise = api(
+      `/quality/lots?centerId=${centerId}&offset=${offset}`,
+    );
+    const originsPromise = canReadOrigins
+      ? listAll(
+          `/intake/origins?centerId=${encodeURIComponent(centerId)}`,
+        ).catch(() => [])
+      : Promise.resolve(null);
+    Promise.all([lotsPromise, originsPromise])
+      .then(([r, origins]) => {
+        if (!active) return;
+        setLots(r.items);
+        if (Array.isArray(origins)) {
+          setParcelLocations(buildParcelLocationIndex(origins));
+        }
       })
       .catch((e) => {
         if (active) setError(e.message);
@@ -36,7 +52,7 @@ export function Quality({ centers }) {
     return () => {
       active = false;
     };
-  }, [centerId, offset, refresh]);
+  }, [centerId, offset, refresh, canReadOrigins]);
 
   useEffect(() => {
     focus.current?.focus();
@@ -155,6 +171,7 @@ export function Quality({ centers }) {
           )}
           <QualityLotList
             lots={lots}
+            parcelLocations={parcelLocations}
             actions={actions}
             busy={busy}
             pending={pending}

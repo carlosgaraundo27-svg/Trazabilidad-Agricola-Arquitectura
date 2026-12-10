@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api, listAll } from "../api.js";
 import { ReceiptForm } from "./ReceiptForm.jsx";
 import { ReceiptList } from "./ReceiptList.jsx";
 import { Lots } from "./Lots.jsx";
 import { formatCenterName } from "../displayFormat.js";
+import { buildParcelLocationIndex } from "../maps/mapConfig.js";
 import {
   createIntentTracker,
   createLatestRequestGuard,
@@ -116,6 +117,10 @@ export function Intake({ user, centers }) {
   const eligible = data.origins.filter(
     (o) => !data.receipts.some((r) => r.preLotId === o.id),
   );
+  const parcelLocations = useMemo(
+    () => buildParcelLocationIndex(data.origins),
+    [data.origins],
+  );
   return (
     <>
       <p className="eyebrow">03 / ACOPIO</p>
@@ -155,6 +160,7 @@ export function Intake({ user, centers }) {
           <ReceiptForm
             key={centerId}
             origins={eligible}
+            parcelLocations={parcelLocations}
             busy={busy}
             onReceive={(values) =>
               command(
@@ -169,6 +175,7 @@ export function Intake({ user, centers }) {
           <ReceiptList
             key={centerId}
             receipts={data.receipts}
+            parcelLocations={parcelLocations}
             actions={actions}
             user={user}
             busy={busy}
@@ -209,7 +216,12 @@ export function Intake({ user, centers }) {
           )}
         </div>
       </div>
-      <Lots key={centerId} lots={data.lots} receipts={data.receipts} />
+      <Lots
+        key={centerId}
+        lots={data.lots}
+        receipts={data.receipts}
+        parcelLocations={parcelLocations}
+      />
     </>
   );
 }

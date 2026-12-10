@@ -1,6 +1,7 @@
 import React from "react";
 import { ReceiptTemperatureFields } from "./ReceiptTemperatureFields.jsx";
 import { formatParcelName, formatProducerName } from "../displayFormat.js";
+import { ParcelLocationSummary } from "../maps/ParcelMapPreview.jsx";
 
 function preview(gross, tare) {
   const valid = /^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,3})?$/;
@@ -15,12 +16,28 @@ function preview(gross, tare) {
     : "—";
 }
 
-export function ReceiptForm({ origins, busy, onReceive }) {
-  const [preLotId, setPreLotId] = React.useState(""),
+export function ReceiptForm({
+  origins,
+  parcelLocations = null,
+  initialPreLotId = "",
+  busy,
+  onReceive,
+}) {
+  const [preLotId, setPreLotId] = React.useState(initialPreLotId),
     [gross, setGross] = React.useState(""),
     [tare, setTare] = React.useState("0"),
     [temperature, setTemperature] = React.useState(null);
   const selected = origins.find((o) => o.id === preLotId);
+  const selectedLocation = selected
+    ? {
+        latitude:
+          selected.latitude ??
+          parcelLocations?.get(selected.parcelId)?.latitude,
+        longitude:
+          selected.longitude ??
+          parcelLocations?.get(selected.parcelId)?.longitude,
+      }
+    : null;
 
   async function submit(event) {
     event.preventDefault();
@@ -58,15 +75,26 @@ export function ReceiptForm({ origins, busy, onReceive }) {
           ))}
         </select>
         {selected && (
-          <p className="origin-summary">
-            <strong>
-              {formatProducerName(selected.producerName)} /{" "}
-              {formatParcelName(selected.parcelName)}
-            </strong>
-            <br />
-            Cosecha local: {selected.localHarvestDate} · Declarado:{" "}
-            {selected.quantity} {selected.unit}
-          </p>
+          <div className="origin-summary">
+            <p style={{ margin: 0 }}>
+              <strong>
+                {formatProducerName(selected.producerName)} /{" "}
+                {formatParcelName(selected.parcelName)}
+              </strong>
+              <br />
+              Cosecha local: {selected.localHarvestDate} · Declarado:{" "}
+              {selected.quantity} {selected.unit}
+            </p>
+            <ParcelLocationSummary
+              key={selected.parcelId ?? selected.id}
+              compact
+              label="Ubicación de origen"
+              parcelName={selected.parcelName}
+              producerName={selected.producerName}
+              latitude={selectedLocation?.latitude}
+              longitude={selectedLocation?.longitude}
+            />
+          </div>
         )}
         {!origins.length && (
           <p className="muted">

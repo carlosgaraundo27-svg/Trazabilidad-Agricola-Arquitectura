@@ -841,4 +841,38 @@ test("Acopio HTTP y PostgreSQL: integridad y ámbito", async (t) => {
       );
     },
   );
+  await t.test(
+    "GEO-01: /intake/origins expone coordenadas autorizadas sin duplicarlas en recibos ni filtrar otra organización",
+    async () => {
+      const p = await prelot("75", ids.parcel);
+      const originsRes = await call(
+        "/intake/origins?centerId=" + intakeIds.center,
+        "GET",
+        undefined,
+        op,
+      );
+      assert.equal(originsRes.status, 200);
+      const item = originsRes.body.items.find((o) => o.id === p.id);
+      assert.ok(item, "pre-lote debe aparecer en /intake/origins");
+      assert.equal(item.latitude, -12.1);
+      assert.equal(item.longitude, -76.9);
+      assert.equal(
+        originsRes.body.items.some((o) => o.parcelId === ids.otherParcel),
+        false,
+      );
+
+      const forbiddenCenter = await call(
+        "/intake/origins?centerId=" + intakeIds.center,
+        "GET",
+        undefined,
+        c2,
+      );
+      assert.equal(forbiddenCenter.status, 403);
+
+      const received = await receive(p);
+      assert.equal(received.status, 201);
+      assert.equal("latitude" in received.body.origin, false);
+      assert.equal("longitude" in received.body.origin, false);
+    },
+  );
 });

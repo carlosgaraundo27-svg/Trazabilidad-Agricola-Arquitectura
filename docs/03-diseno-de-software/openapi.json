@@ -6658,6 +6658,16 @@
           "parcelName": {
             "type": "string"
           },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
           "harvestedAt": {
             "type": "string",
             "format": "date-time"
@@ -6695,6 +6705,8 @@
           "organizationId",
           "producerName",
           "parcelName",
+          "latitude",
+          "longitude",
           "harvestedAt",
           "localHarvestDate",
           "quantity",

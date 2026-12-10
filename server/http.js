@@ -84,7 +84,7 @@ export function createApp({
           "font-src": ["'self'", "data:"],
           "form-action": ["'self'"],
           "frame-ancestors": ["'none'"],
-          "img-src": ["'self'", "data:"],
+          "img-src": ["'self'", "data:", "https://tile.openstreetmap.org"],
           "object-src": ["'none'"],
           "script-src": ["'self'"],
           "script-src-attr": ["'none'"],

@@ -70,7 +70,7 @@ Se inspeccionaron los 19 archivos de `web/` frente a `server/*http.js`, `server/
 
 ## 4. Estado de la documentación (auditoría de los 8 documentos de Sprint 2)
 
-Se auditaron [README.md](README.md), [arquitectura-implementada.md](arquitectura-implementada.md), [guia-demostracion.md](guia-demostracion.md), [matriz-cumplimiento.md](matriz-cumplimiento.md), [trazabilidad-sdd.md](trazabilidad-sdd.md), [validacion-atributos.md](validacion-atributos.md), [evidence/README.md](evidence/README.md) y [INFORME_SUSTENTACION_DOCENTE_SPRINT_2.md](../../INFORME_SUSTENTACION_DOCENTE_SPRINT_2.md):
+Se auditaron [README.md](README.md), [arquitectura-implementada.md](arquitectura-implementada.md), [guia-demostracion.md](guia-demostracion.md), [matriz-cumplimiento.md](matriz-cumplimiento.md), [trazabilidad-sdd.md](trazabilidad-sdd.md), [validacion-atributos.md](validacion-atributos.md), [evidence/README.md](evidence/README.md) y `INFORME_SUSTENTACION_DOCENTE_SPRINT_2.md` *(artefacto histórico retirado posteriormente de `main` en `6cde882`)*:
 
 1. **Enlaces locales:** **`222/222` válidos** (`0` enlaces rotos, `0` enlaces a archivos ignorados por `.gitignore`, `0` enlaces ni menciones a artefactos excluidos de Sprint 3).
 2. **Rigor sobre mediciones k6:** **CONFORME.** Ningún documento presenta k6 local como capacidad máxima productiva; todos separan control de abuso (`60 req/min/IP` → 429), screening CI multi-IP (`2.000 VU` 60 s) y deuda abierta (`100 VU / 10 min`, topologías productivas/TLS/NAT).

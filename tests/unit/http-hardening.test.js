@@ -201,6 +201,11 @@ test("Headers de seguridad: helmet aplica CSP estricta y HSTS de defensa en prof
       const csp = res.headers.get("content-security-policy") || "";
       assert.match(csp, /default-src 'self'/);
       assert.match(csp, /frame-ancestors 'none'/);
+      assert.match(
+        csp,
+        /img-src 'self' data: https:\/\/tile\.openstreetmap\.org(?:;|$)/,
+      );
+      assert.doesNotMatch(csp, /img-src[^;]*\*/);
       assert.match(csp, /object-src 'none'/);
       assert.match(csp, /script-src 'self'/);
       assert.match(csp, /script-src-attr 'none'/);

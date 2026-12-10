@@ -125,6 +125,35 @@ jobs:
           python3 ../../scripts/android/verify_release_artifacts.py verify-apk build/app/outputs/flutter-apk/app-release.apk
           python3 ../../scripts/android/verify_release_artifacts.py verify-aab build/app/outputs/bundle/release/app-release.aab
           python3 ../../scripts/android/verify_release_artifacts.py verify-symbols build/app/outputs/mapping/release/mapping.txt build/symbols
+      - name: Prueba reproducible de cifrado y descifrado age de simbolos (identidad sintetica)
+        working-directory: clients/android_b
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends age
+          age --version
+          TMP_AGE_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/traza-age-symbols-XXXXXX")"
+          trap 'rm -rf "$TMP_AGE_DIR"' EXIT
+          umask 077
+          SYNTH_ID="$TMP_AGE_DIR/synthetic.key"
+          UPLOAD_DIR="$TMP_AGE_DIR/upload"
+          age-keygen -o "$SYNTH_ID" 2>/dev/null
+          chmod 600 "$SYNTH_ID"
+          ANDROID_SYMBOLS_AGE_RECIPIENT="$(age-keygen -y "$SYNTH_ID")"
+          export ANDROID_SYMBOLS_AGE_RECIPIENT
+          python3 ../../scripts/android/verify_release_artifacts.py validate-age-recipient "$ANDROID_SYMBOLS_AGE_RECIPIENT"
+          python3 ../../scripts/android/verify_release_artifacts.py encrypt-symbols \
+            build/app/outputs/mapping/release/mapping.txt \
+            build/symbols \
+            "$UPLOAD_DIR" \
+            "android-release-symbols-ci-test.tar.gz.age"
+          python3 ../../scripts/android/verify_release_artifacts.py verify-upload-dir "$UPLOAD_DIR"
+          python3 ../../scripts/android/verify_release_artifacts.py verify-symbols-roundtrip \
+            "$UPLOAD_DIR/android-release-symbols-ci-test.tar.gz.age" \
+            "$UPLOAD_DIR/android-release-symbols-ci-test.tar.gz.age.sha256" \
+            "$SYNTH_ID" \
+            build/app/outputs/mapping/release/mapping.txt \
+            build/symbols
       - name: Prueba negativa fail-closed (assembleRelease, bundleRelease y firma parcial deben fallar)
         working-directory: clients/android_b/android
         run: |

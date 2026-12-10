@@ -278,6 +278,156 @@ class TestAndroidReleaseVerifier(unittest.TestCase):
                 with mock.patch.object(verifier.subprocess, "run", return_value=fake_proc):
                     self.assertEqual(verifier.main(["verify-apk", str(apk)]), 0)
 
+    def test_debuggable_absent_vs_explicit_false_and_true_rejection(self) -> None:
+        self.assertEqual(verifier.format_debuggable_status(None), "debuggable=absent; effective=false")
+        self.assertEqual(verifier.format_debuggable_status(False), "debuggable=false")
+        self.assertEqual(verifier.format_debuggable_status(True), "debuggable=true")
+
+        absent_xml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+            package="org.trazabilidad.trazabilidad_android_b">
+          <uses-sdk android:minSdkVersion="24" />
+          <uses-permission android:name="android.permission.INTERNET" />
+          <application android:allowBackup="false" android:usesCleartextTraffic="false" />
+        </manifest>"""
+        absent_summary = verifier.parse_plain_manifest_xml(absent_xml)
+        self.assertIsNone(absent_summary.debuggable)
+        verifier.assert_release_manifest_safe(absent_summary, absent_xml, "XML:absent")
+        self.assertIn("debuggable=absent; effective=false", verifier.format_manifest_summary(absent_summary))
+
+        explicit_false_summary = verifier.parse_plain_manifest_xml(VALID_PLAIN_XML)
+        self.assertIs(explicit_false_summary.debuggable, False)
+        verifier.assert_release_manifest_safe(explicit_false_summary, VALID_PLAIN_XML, "XML:false")
+        self.assertIn("debuggable=false", verifier.format_manifest_summary(explicit_false_summary))
+
+        true_xml = VALID_PLAIN_XML.replace('debuggable="false"', 'debuggable="true"')
+        true_summary = verifier.parse_plain_manifest_xml(true_xml)
+        with self.assertRaises(ValueError):
+            verifier.assert_release_manifest_safe(true_summary, true_xml, "XML:true")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            aab_absent = Path(tmp) / "absent.aab"
+            with zipfile.ZipFile(aab_absent, "w") as zf:
+                zf.writestr("base/manifest/AndroidManifest.xml", _build_proto_manifest(debuggable=None))
+            aab_summary = verifier.verify_aab(aab_absent)
+            self.assertIsNone(aab_summary.debuggable)
+            self.assertIn("debuggable=absent; effective=false", verifier.format_manifest_summary(aab_summary))
+
+    def test_age_recipient_validation_and_encrypted_symbols_roundtrip(self) -> None:
+        valid_recipient = "age1" + ("q" * 58)
+        self.assertEqual(verifier.validate_age_recipient(valid_recipient), valid_recipient)
+        self.assertEqual(verifier.main(["validate-age-recipient", valid_recipient]), 0)
+
+        for bad in ["", "   ", "AGE-SECRET-KEY-1QQQQQQQQQQQQQQQQQQ", "age1short", "ssh-ed25519 AAAA"]:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    verifier.validate_age_recipient(bad)
+
+        def fake_age_run(cmd, **_kwargs):
+            if "-r" in cmd:
+                out_path = Path(cmd[cmd.index("-o") + 1])
+                in_path = Path(cmd[-1])
+                out_path.write_bytes(verifier.AGE_HEADER_PREFIX + in_path.read_bytes())
+            elif "-d" in cmd:
+                out_path = Path(cmd[cmd.index("-o") + 1])
+                in_path = Path(cmd[-1])
+                raw = in_path.read_bytes()
+                self.assertTrue(raw.startswith(verifier.AGE_HEADER_PREFIX))
+                out_path.write_bytes(raw[len(verifier.AGE_HEADER_PREFIX) :])
+            return mock.Mock(returncode=0)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            mapping = tmp_path / "mapping.txt"
+            sym_dir = tmp_path / "symbols"
+            upload_dir = tmp_path / "upload"
+            identity = tmp_path / "synthetic.key"
+            sym_dir.mkdir()
+            mapping.write_text("org.trazabilidad.MainActivity -> a:\n", encoding="utf-8")
+            (sym_dir / "app.android-arm64.symbols").write_bytes(b"\x7fELF-arm64")
+            (sym_dir / "app.android-arm.symbols").write_bytes(b"\x7fELF-arm")
+            identity.write_text("synthetic-only", encoding="utf-8")
+
+            with mock.patch.object(verifier.subprocess, "run", side_effect=fake_age_run):
+                enc, chk = verifier.package_and_encrypt_symbols(
+                    mapping,
+                    sym_dir,
+                    upload_dir,
+                    valid_recipient,
+                    archive_name="android-release-symbols-test.tar.gz.age",
+                )
+                self.assertEqual(
+                    verifier.assert_upload_dir_clean(upload_dir, allow_signed_binaries=False),
+                    [
+                        "android-release-symbols-test.tar.gz.age",
+                        "android-release-symbols-test.tar.gz.age.sha256",
+                    ],
+                )
+                recovered = verifier.verify_symbols_roundtrip(enc, chk, identity, mapping, sym_dir)
+                self.assertEqual(
+                    recovered,
+                    ["mapping.txt", "symbols/app.android-arm.symbols", "symbols/app.android-arm64.symbols"],
+                )
+
+                # CLI subcommands for encrypt-symbols, verify-upload-dir, verify-symbols-roundtrip
+                cli_upload = tmp_path / "cli-upload"
+                with mock.patch.dict(os.environ, {"ANDROID_SYMBOLS_AGE_RECIPIENT": valid_recipient}, clear=False):
+                    self.assertEqual(
+                        verifier.main(["encrypt-symbols", str(mapping), str(sym_dir), str(cli_upload), "cli.tar.gz.age"]),
+                        0,
+                    )
+                self.assertEqual(verifier.main(["verify-upload-dir", str(cli_upload)]), 0)
+                self.assertEqual(
+                    verifier.main([
+                        "verify-symbols-roundtrip",
+                        str(cli_upload / "cli.tar.gz.age"),
+                        str(cli_upload / "cli.tar.gz.age.sha256"),
+                        str(identity),
+                        str(mapping),
+                        str(sym_dir),
+                    ]),
+                    0,
+                )
+
+                # Tampered checksum must fail closed
+                chk.write_text("0" * 64 + f"  {enc.name}\n", encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    verifier.verify_symbols_roundtrip(enc, chk, identity, mapping, sym_dir)
+
+            # Plaintext symbol in upload dir must fail closed
+            (upload_dir / "mapping.txt").write_text("leaked", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                verifier.assert_upload_dir_clean(upload_dir, allow_signed_binaries=False)
+
+            # Signed distribution dir allows only apk/aab/SHA256SUMS.txt and rejects mapping/symbols
+            dist_dir = tmp_path / "dist"
+            dist_dir.mkdir()
+            (dist_dir / "app-release.aab").write_bytes(b"aab")
+            (dist_dir / "app-arm64-release.apk").write_bytes(b"apk")
+            (dist_dir / "SHA256SUMS.txt").write_text("abc  app-release.aab\n", encoding="utf-8")
+            self.assertEqual(verifier.main(["verify-upload-dir", str(dist_dir), "--allow-signed-binaries"]), 0)
+            (dist_dir / "app.android-arm64.symbols").write_bytes(b"leak")
+            with self.assertRaises(ValueError):
+                verifier.assert_upload_dir_clean(dist_dir, allow_signed_binaries=True)
+
+    def test_distribution_policy_defaults_false_and_workflow_guards(self) -> None:
+        self.assertIs(verifier.resolve_distribution_policy(None), False)
+        self.assertIs(verifier.resolve_distribution_policy(""), False)
+        self.assertIs(verifier.resolve_distribution_policy("false"), False)
+        self.assertIs(verifier.resolve_distribution_policy(False), False)
+        self.assertIs(verifier.resolve_distribution_policy("true"), True)
+        self.assertIs(verifier.resolve_distribution_policy(True), True)
+        with self.assertRaises(ValueError):
+            verifier.resolve_distribution_policy("yes")
+
+        wf_text = (REPO_ROOT / ".github" / "workflows" / "android-release.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", wf_text)
+        self.assertIn("environment: android-release", wf_text)
+        self.assertIn("publish_signed_artifacts:", wf_text)
+        self.assertIn("default: false", wf_text)
+        self.assertIn("ANDROID_SYMBOLS_AGE_RECIPIENT", wf_text)
+        self.assertIn("android-release-symbols-encrypted-", wf_text)
+        self.assertNotIn("android-release-symbols-private-", wf_text)
+
 
 if __name__ == "__main__":
     unittest.main()

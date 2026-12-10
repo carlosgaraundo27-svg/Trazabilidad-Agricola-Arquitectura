@@ -1,5 +1,14 @@
 name: android-release
 
+# Workflow manual de liberacion firmada Android AOT (NO se activa en push ni pull_request).
+# El propietario debe configurar manualmente en GitHub el entorno protegido `android-release`:
+# - Required reviewers y prevencion de autoaprobacion (cuando este disponible en el plan).
+# - Restriccion de ramas/tags permitidos exclusivamente a `main`.
+# - Environment secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+#   ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+# - Environment variable publica: ANDROID_SYMBOLS_AGE_RECIPIENT (clave publica age1...;
+#   la identidad privada AGE-SECRET-KEY-... permanece exclusivamente fuera de Git y GitHub).
+
 on:
   workflow_dispatch:
     inputs:
@@ -7,6 +16,11 @@ on:
         description: "Origen HTTPS publico definitivo del backend (ej. https://traza.dominio.tld)"
         required: true
         type: string
+      publish_signed_artifacts:
+        description: "Subir APK/AAB firmados como artefactos descargables (publicos en repo publico; default false)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -17,7 +31,7 @@ concurrency:
 
 jobs:
   build-signed-release:
-    name: Android Release AOT (AAB + APK firmados fail-closed)
+    name: Android Release AOT (AAB + APK firmados fail-closed y simbolos cifrados age)
     runs-on: ubuntu-latest
     environment: android-release
     timeout-minutes: 30
@@ -30,9 +44,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Validar parametros y secretos obligatorios (fail-closed)
+      - name: Validar parametros, destinatario age y secretos obligatorios (fail-closed)
         env:
           API_ORIGIN: ${{ inputs.api_origin }}
+          ANDROID_SYMBOLS_AGE_RECIPIENT: ${{ vars.ANDROID_SYMBOLS_AGE_RECIPIENT }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -40,12 +55,20 @@ jobs:
         run: |
           set -euo pipefail
           python3 ../../scripts/android/verify_release_artifacts.py validate-api-origin "$API_ORIGIN"
+          python3 ../../scripts/android/verify_release_artifacts.py validate-age-recipient "$ANDROID_SYMBOLS_AGE_RECIPIENT"
           for var in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             if [ -z "${!var:-}" ]; then
               echo "ERROR: falta secreto obligatorio de firma ($var)." >&2
               exit 1
             fi
           done
+
+      - name: Instalar herramienta criptografica age
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends age
+          age --version
 
       - name: Configurar Java 17 (Temurin)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -98,7 +121,9 @@ jobs:
             --split-debug-info=build/symbols \
             --dart-define="API_ORIGIN=${API_ORIGIN}"
 
-      - name: Verificar firmas, manifiestos empaquetados y checksums SHA-256
+      - name: Verificar firmas, manifiestos empaquetados, checksums y cifrar simbolos con age
+        env:
+          ANDROID_SYMBOLS_AGE_RECIPIENT: ${{ vars.ANDROID_SYMBOLS_AGE_RECIPIENT }}
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -123,26 +148,51 @@ jobs:
             cp "$apk" build/release-dist/
           done
           (cd build/release-dist && sha256sum app-release.aab app-*-release.apk > SHA256SUMS.txt)
-          mkdir -p build/release-symbols
-          cp "$MAPPING_PATH" build/release-symbols/
-          cp build/symbols/app.android-*.symbols build/release-symbols/
+          python3 ../../scripts/android/verify_release_artifacts.py verify-upload-dir build/release-dist --allow-signed-binaries
+          python3 ../../scripts/android/verify_release_artifacts.py encrypt-symbols \
+            "$MAPPING_PATH" \
+            build/symbols \
+            build/release-symbols-encrypted \
+            "android-release-symbols-${GITHUB_SHA}.tar.gz.age"
+          python3 ../../scripts/android/verify_release_artifacts.py verify-upload-dir build/release-symbols-encrypted
+          # Eliminar inmediatamente las copias temporales sin cifrar de mapping y simbolos.
+          rm -rf build/app/outputs/mapping build/symbols
 
       - name: Limpiar keystore temporal
         if: always()
         run: rm -f "$RUNNER_TEMP/traza-release.jks"
 
-      - name: Publicar artefactos firmados (AAB + APK split + SHA256SUMS)
+      - name: Archivar simbolos cifrados con age (.tar.gz.age + .sha256)
         uses: actions/upload-artifact@v4
         with:
-          name: android-release-signed-${{ github.sha }}
+          name: android-release-symbols-encrypted-${{ github.sha }}
+          path: clients/android_b/build/release-symbols-encrypted/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Registrar omision de distribucion cuando publish_signed_artifacts=false
+        if: ${{ inputs.publish_signed_artifacts != true }}
+        run: |
+          echo "publish_signed_artifacts=false: AAB y APK firmados fueron verificados y NO se suben como artefactos descargables."
+          cat build/release-dist/SHA256SUMS.txt
+          rm -rf build/release-dist
+
+      - name: Publicar artefactos firmados de distribucion (decision explicita)
+        if: ${{ inputs.publish_signed_artifacts == true }}
+        run: |
+          echo "AVISO DE VISIBILIDAD: publish_signed_artifacts=true. En un repositorio publico, los artefactos AAB/APK firmados son descargables por cualquier persona con acceso de lectura."
+          python3 ../../scripts/android/verify_release_artifacts.py verify-upload-dir build/release-dist --allow-signed-binaries
+
+      - name: Subir AAB y APK firmados + SHA256SUMS (sin simbolos ni mapping.txt)
+        if: ${{ inputs.publish_signed_artifacts == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-signed-dist-${{ github.sha }}
           path: clients/android_b/build/release-dist/
           if-no-files-found: error
           retention-days: 30
 
-      - name: Archivar simbolos privados de desofuscacion (mapping.txt + Dart symbols)
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-release-symbols-private-${{ github.sha }}
-          path: clients/android_b/build/release-symbols/
-          if-no-files-found: error
-          retention-days: 90
+      - name: Limpiar copias temporales del workspace
+        if: always()
+        run: |
+          rm -rf build/app/outputs/mapping build/symbols build/release-dist build/release-symbols-encrypted

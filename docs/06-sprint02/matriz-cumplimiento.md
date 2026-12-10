@@ -35,7 +35,7 @@ Pruebas con dobles/VM son simulaciones de comportamiento; SQL/Redis/HTTP/k6 del 
 
 ## Actualización Fase 2 y Fase 3 — Validación técnica final (05/12/2026, trabajo local sobre `478a051`)
 
-Evidencia consolidada sin sobrescribir los cortes históricos `C`, `S` ni `L`: [phase3-validation-20261205.json](evidence/478a05106f747d035e1a7dae6496d1fb0c8c0689/phase3-validation-20261205.json) e [INFORME_SUSTENTACION_DOCENTE_SPRINT_2.md](../../INFORME_SUSTENTACION_DOCENTE_SPRINT_2.md).
+Evidencia consolidada sin sobrescribir los cortes históricos `C`, `S` ni `L`: [phase3-validation-20261205.json](evidence/478a05106f747d035e1a7dae6496d1fb0c8c0689/phase3-validation-20261205.json), [evidence/README.md](evidence/README.md) y el documento histórico `INFORME_SUSTENTACION_DOCENTE_SPRINT_2.md` *(retirado posteriormente de `main` en `6cde882`)*.
 
 ### Evidencias verificadas en el corte de trabajo actual (sin commit/push)
 
@@ -72,7 +72,7 @@ Evidencia consolidada sin sobrescribir los cortes históricos `C`, `S` ni `L`: [
 | **12** | CI/CD | **Cumplido parcialmente** | CI completo en `.github/workflows/ci.yml` (5 jobs); CD a entorno persistente pendiente (diseñado en plan de Sprint 3). |
 | **13** | Pruebas de carga k6 | **Cumplido parcialmente** | `tests/k6/qr-performance.js` (local `1→100 VU` con límite `60 req/min/IP`) y CI `5fd294c` (`2.000 VU` 60 s multi-IP); falta meseta sostenida `100 VU / 10 min`. |
 | **14** | Código fuente y base de datos en GitHub | **Cumplido parcialmente** | Código, migraciones 001–008 y seeds versionados sin secretos; rama `chore/preparacion-sprint02` con cambios locales pendientes de commit/fusión autorizados. |
-| **15** | Informe final | **Cumplido** | Consolidado en [INFORME_SUSTENTACION_DOCENTE_SPRINT_2.md](../../INFORME_SUSTENTACION_DOCENTE_SPRINT_2.md) con trazabilidad de evidencias y límites. |
+| **15** | Informe final | **Cumplido** | Consolidado originalmente en `INFORME_SUSTENTACION_DOCENTE_SPRINT_2.md` *(retirado posteriormente de `main` en `6cde882`)*; trazabilidad de evidencias y límites preservada en [validacion-atributos.md](validacion-atributos.md) y [evidence/README.md](evidence/README.md). |
 | **16** | Presentación y dominio del tema | **Pendiente** | Sujeto a sustentación oral y defensa personal del estudiante ante la docente. |
 
 ---

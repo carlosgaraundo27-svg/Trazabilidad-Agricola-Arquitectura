@@ -6,7 +6,9 @@ permissions:
 jobs:
   laboratory:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # 19 min base (abuse + capacity 2000 VU) + 11 min meseta sostenida EQ-01 (100 VU / 10m) = ~30 min;
+    # margen de seguridad operativo de ~20 min sin acortar la meseta de 10 minutos.
+    timeout-minutes: 50
     env:
       SPRINT02_INDEPENDENT_HOST: "true"
       SPRINT02_DATABASE_URL: postgres://sprint02@127.0.0.1:55442/sprint02_lab

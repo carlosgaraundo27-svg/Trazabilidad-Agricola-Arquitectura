@@ -18,6 +18,7 @@ Preparación de entrega de Trazabilidad y Gestión Comercial de Palta Hass. Cort
 12. [Resultados nuevos:2.000 VU, permisos y recuperación Redis](resultados-capacidad.md).
 13. [Matriz de trazabilidad extremo a extremo](matriz-trazabilidad-extremo-a-extremo.md): RF/RNF, historia, atributo, EQ, prueba, resultado, evidencia y SHA.
 14. [Remediación de Quality Gate SonarCloud (Fase 19)](FASE_19_REMEDIACION_SONAR.md): diagnóstico de `3028f842`, corrección de Security/Reliability Rating y ampliación real de pruebas/cobertura `web/` en Jest (pendiente de reanálisis remoto tras push).
+15. [Cierre de Sprint 3 y validación sostenida EQ-01 (100 VU / 10 min)](../07-sprint03/README.md): índice de entregables Sprint 3, [validación EQ-01](../07-sprint03/FASE_36_EQ01_VALIDACION_RENDIMIENTO_QR.md) y [entrega final](../07-sprint03/ENTREGA_FINAL_SPRINT03.md) (conservando íntegro el screening histórico de 2.000 VU en `resultados-capacidad.md`).
 
 | Entregable oficial | Enlace directo |
 | --- | --- |

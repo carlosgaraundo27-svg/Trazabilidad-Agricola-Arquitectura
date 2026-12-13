@@ -4,7 +4,12 @@ import os from "node:os";
 import { randomBytes } from "node:crypto";
 import { sourceSha } from "./git.js";
 import { labConfig } from "./lab-config.js";
-import { evaluateLoad } from "./measurement-policy.js";
+import {
+  EQ01_CONFIG,
+  evaluateEq01,
+  evaluateLoad,
+  validateEq01Preflight,
+} from "./measurement-policy.js";
 import { redisCycle } from "./redis-cycle.js";
 
 if (
@@ -473,6 +478,152 @@ try {
         report.capacityStatus = "completed_short_screening_2000";
     }
   }
+
+  // Fase 36 (EQ-01): validación sostenida 100 VU / 10 min en laboratorio aislado
+  const publicIds = fixture.publications.map((p) => p.publicId);
+  await snapshot();
+  await sample();
+  const dbCheck = await command("/usr/bin/docker", [
+    ...compose,
+    "exec",
+    "-T",
+    "db",
+    "pg_isready",
+    "-h",
+    "127.0.0.1",
+    "-p",
+    "5432",
+    "-U",
+    "sprint02",
+    "-d",
+    "sprint02_lab",
+  ]);
+  const redisCheck = await command("/usr/bin/docker", [
+    ...compose,
+    "exec",
+    "-T",
+    "redis",
+    "redis-cli",
+    "ping",
+  ]);
+  const serverHealthy = await fetch("http://127.0.0.1:3302/health", {
+    signal: AbortSignal.timeout(2000),
+  })
+    .then((r) => r.ok)
+    .catch(() => false);
+  const eq01Preflight = validateEq01Preflight({
+    frame: frames.at(-1),
+    publicIds,
+    serverHealthy,
+    dbHealthy: dbCheck.code === 0,
+    redisHealthy: redisCheck.code === 0 && redisCheck.stdout.includes("PONG"),
+    cpuCount: os.cpus().length,
+  });
+  if (!eq01Preflight.ok) {
+    report.eq01 = {
+      verdict: "BLOQUEADO",
+      passed: false,
+      preflight: eq01Preflight,
+    };
+  } else {
+    const eq01Before = frames.length;
+    const eq01StartedAt = new Date().toISOString();
+    const eq01StartMs = Date.now();
+    const eq01Result = await command("/usr/bin/docker", [
+      "run",
+      "--rm",
+      "--network",
+      "host",
+      "--name",
+      "sprint02-k6",
+      "--user",
+      `${process.getuid()}:${process.getgid()}`,
+      "--ulimit",
+      "nofile=8192:8192",
+      "-v",
+      `${process.cwd()}:/work`,
+      "-w",
+      "/work",
+      "-e",
+      "SPRINT02_INDEPENDENT_HOST=true",
+      "-e",
+      "SPRINT02_BASE_URL=http://127.0.0.1:3302",
+      "-e",
+      `SPRINT02_SOURCE_SHA=${report.sourceSha}`,
+      "-e",
+      `SPRINT02_PUBLIC_ID=${fixture.publications[0].publicId}`,
+      "-e",
+      `SPRINT02_STAGE=${EQ01_CONFIG.stage}`,
+      "-e",
+      `SPRINT02_TRAFFIC_PROFILE=${EQ01_CONFIG.profile}`,
+      "-e",
+      `SPRINT02_PUBLIC_IDS=${JSON.stringify(publicIds)}`,
+      "grafana/k6:latest",
+      "run",
+      "--local-ips",
+      EQ01_CONFIG.localIpsRange,
+      "scripts/sprint02/qr-load.js",
+    ]);
+    const eq01EndedAt = new Date().toISOString();
+    const eq01ElapsedSeconds = (Date.now() - eq01StartMs) / 1000;
+    await writeFile(
+      `${root}/k6-eq01-100.log`,
+      eq01Result.stdout + eq01Result.stderr,
+    );
+    const eq01Data = JSON.parse(
+      await readFile(`${root}/k6-eq01-100.json`, "utf8"),
+    );
+    const eq01Observation = await snapshot();
+    await writeFile(
+      `${root}/traffic-eq01-100.json`,
+      JSON.stringify(
+        { sourceSha: report.sourceSha, observation: eq01Observation },
+        null,
+        2,
+      ) + "\n",
+    );
+    const eq01Eval = evaluateEq01({
+      report: eq01Data,
+      observation: eq01Observation,
+      frames: frames.slice(eq01Before),
+      cpuCount: os.cpus().length,
+      exitCode: eq01Result.code,
+      elapsedSeconds: eq01ElapsedSeconds,
+    });
+    const eq01Summary = {
+      sourceSha: report.sourceSha,
+      startedAt: eq01StartedAt,
+      endedAt: eq01EndedAt,
+      config: EQ01_CONFIG,
+      preflight: eq01Preflight,
+      sourceIps: EQ01_CONFIG.localIpsRange,
+      observationSummary: {
+        requests: eq01Observation.requests,
+        distinctKeys: eq01Observation.distinctKeys,
+        distinctVUs: eq01Observation.distinctVUs,
+        oneKeyPerVU: eq01Observation.oneKeyPerVU,
+        trustProxyFalse: eq01Observation.trustProxyFalse,
+        socketMatchesIp: eq01Observation.socketMatchesIp,
+        statuses: eq01Observation.statuses,
+      },
+      ...eq01Eval,
+    };
+    await writeFile(
+      `${root}/eq01-summary.json`,
+      JSON.stringify(eq01Summary, null, 2) + "\n",
+    );
+    report.eq01 = eq01Summary;
+    report.stages.push({
+      profile: EQ01_CONFIG.profile,
+      stage: EQ01_CONFIG.stage,
+      sourceIps: EQ01_CONFIG.localIpsRange,
+      exitCode: eq01Result.code,
+      verdict: eq01Eval.verdict,
+      assessment: eq01Eval.metrics,
+      resourceFrames: frames.length - eq01Before,
+    });
+  }
+
   if (report.status === "running") report.status = "completed_all_stages";
 } catch (error) {
   report.status = "failed";

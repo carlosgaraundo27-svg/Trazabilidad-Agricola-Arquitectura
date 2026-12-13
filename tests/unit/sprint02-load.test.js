@@ -46,9 +46,13 @@ function load(overrides = {}, response = { status: 429 }) {
     __VU: 1,
     __ITER: 0,
   };
-  const result = runInNewContext(source + "\n({options,qrRequest});", context, {
-    timeout: 1000,
-  });
+  const result = runInNewContext(
+    source + "\n({options,qrRequest,handleSummary});",
+    context,
+    {
+      timeout: 1000,
+    },
+  );
   return { ...result, metrics, calls, sleeps, context };
 }
 
@@ -131,4 +135,67 @@ test("k6 valida DTO público y no convierte una propiedad privada en éxito", ()
     assert.deepEqual(metrics.qr_correct, [!privateField]);
     assert.deepEqual(metrics.qr_success_ms, privateField ? [] : [3]);
   }
+});
+
+test("perfil eq01 configura 100 VU, meseta exacta de 10m, 100 IDs y métricas de transporte/200", () => {
+  const ids100 = Array.from(
+    { length: 100 },
+    (_, i) => `11111111-1111-4111-8111-${String(i).padStart(12, "0")}`,
+  );
+  assert.throws(
+    () =>
+      load({
+        SPRINT02_TRAFFIC_PROFILE: "eq01",
+        SPRINT02_STAGE: "50",
+        SPRINT02_PUBLIC_IDS: JSON.stringify(ids100),
+      }),
+    /etapa 100 VU/,
+  );
+  assert.throws(
+    () =>
+      load({
+        SPRINT02_TRAFFIC_PROFILE: "eq01",
+        SPRINT02_STAGE: "100",
+        SPRINT02_PUBLIC_IDS: JSON.stringify(ids100.slice(0, 99)),
+      }),
+    /al menos 100 identificadores/,
+  );
+
+  const run = load(
+    {
+      SPRINT02_TRAFFIC_PROFILE: "eq01",
+      SPRINT02_STAGE: "100",
+      SPRINT02_PUBLIC_IDS: JSON.stringify(ids100),
+    },
+    { status: 0 },
+  );
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(run.options.scenarios.qr.stages)),
+    [
+      { duration: "30s", target: 100 },
+      { duration: "10m", target: 100 },
+      { duration: "15s", target: 0 },
+      { duration: "5s", target: 0 },
+    ],
+  );
+  assert.ok(run.options.summaryTrendStats.includes("p(50)"));
+  assert.ok(run.options.summaryTrendStats.includes("p(95)"));
+  assert.ok(run.options.summaryTrendStats.includes("p(99)"));
+
+  run.qrRequest();
+  assert.deepEqual(run.sleeps, [5]);
+  assert.deepEqual(run.metrics.qr_transport_errors, [true]);
+  assert.deepEqual(run.metrics.qr_200, [false]);
+  assert.deepEqual(run.metrics.qr_5xx, [false]);
+  assert.deepEqual(run.metrics.qr_429, [false]);
+  assert.equal(run.calls[0].options.headers["X-Forwarded-For"], undefined);
+
+  const summaryOut = run.handleSummary({ metrics: {} });
+  assert.ok(Object.hasOwn(summaryOut, "./.local/sprint02/k6-eq01-100.json"));
+  const parsed = JSON.parse(summaryOut["./.local/sprint02/k6-eq01-100.json"]);
+  assert.equal(parsed.profile, "eq01");
+  assert.equal(parsed.target, 100);
+  assert.equal(parsed.plateauSeconds, 600);
+  assert.equal(parsed.thinkTimeSeconds, 5);
+  assert.equal(parsed.publicIdsCount, 100);
 });

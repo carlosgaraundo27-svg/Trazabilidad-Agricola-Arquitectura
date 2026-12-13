@@ -1,17 +1,28 @@
 # ==============================================================================
-# TRAZA — Plantilla Nginx TLS para Staging / Producción (ACTIVAR EN FASE 35)
+# TRAZA — Plantilla Nginx TLS para Staging / Producción (ACTIVAR EN FASE 35.3)
 # ==============================================================================
-# ESTADO: PLANTILLA NO ACTIVA — REQUIERE INFRAESTRUCTURA EXTERNA
-#   - Dominio real registrado (sustituir `<TU_DOMINIO>`).
-#   - Certificados TLS válidos montados en solo lectura en `/etc/nginx/certs/`:
+# ESTADO: PLANTILLA PARAMETRIZADA NO ACTIVA — REQUIERE INFRAESTRUCTURA EXTERNA
+#   - Dominio canónico real registrado y confirmado (`{{CANONICAL_DOMAIN}}`).
+#   - Variante `www` (`{{WWW_DOMAIN}}`) redirigida en 1 salto al dominio canónico.
+#   - Certificados TLS válidos que cubran ambos SANs montados en solo lectura en
+#     `/etc/nginx/certs/`:
 #       * /etc/nginx/certs/fullchain.pem
 #       * /etc/nginx/certs/privkey.pem
-#   - Renovación automatizada ACME/Certbot (o certificado Origin + firewall CDN).
+#   - Renovación automatizada ACME/Certbot (webroot `/var/www/acme:ro`).
+#
+# Generación verificable (rechaza dominios inválidos y placeholders residuales):
+#   node scripts/render-nginx-tls.js \
+#     --canonical <dominio-canonico-confirmado> \
+#     --output deploy/nginx-prod.conf
+#
+# Protección contra redirecciones abiertas y Host spoofing:
+#   - Los bloques `default_server` en 8080 y 8443 rechazan cualquier Host/SNI
+#     desconocido (`421` / `ssl_reject_handshake on`) sin emitir `Location`.
+#   - Todas las redirecciones `301` apuntan literalmente a
+#     `https://{{CANONICAL_DOMAIN}}$request_uri` (nunca a `$host`).
 #
 # NO activar ni montar sin certificados reales; de lo contrario Nginx fallará
-# al iniciar por archivos inexistentes. En Fase 35, generar `deploy/nginx-prod.conf`
-# a partir de esta plantilla y montarlo en `compose.prod.yaml` junto con el
-# volumen `:ro` de certificados (`/etc/nginx/certs:ro`).
+# al iniciar por archivos inexistentes.
 # ==============================================================================
 
 worker_processes auto;
@@ -69,25 +80,62 @@ http {
     }
   }
 
-  # Puerto HTTP (80 externo -> 8080 interno): solo reto ACME y redirección permanente a HTTPS
+  # Rechazo explícito para cualquier Host arbitrario en HTTP (evita redirecciones abiertas)
+  server {
+    listen 8080 default_server;
+    server_name _;
+    return 421;
+  }
+
+  # Puerto HTTP (80 externo -> 8080 interno): reto ACME para ambos SANs y redirección
+  # canónica en un solo salto (preserva path y query string sin depender de $host)
   server {
     listen 8080;
-    server_name <TU_DOMINIO>;
+    server_name {{CANONICAL_DOMAIN}} {{WWW_DOMAIN}};
 
     location ^~ /.well-known/acme-challenge/ {
       root /var/www/acme;
     }
 
     location / {
-      return 301 https://$host$request_uri;
+      return 301 https://{{CANONICAL_DOMAIN}}$request_uri;
     }
   }
 
-  # Puerto HTTPS (443 externo -> 8443 interno): punto de entrada único productivo
+  # Rechazo explícito para cualquier SNI o Host arbitrario en HTTPS
+  server {
+    listen 8443 ssl default_server;
+    http2 on;
+    server_name _;
+    ssl_reject_handshake on;
+    return 421;
+  }
+
+  # Puerto HTTPS para variante www: redirección canónica permanente hacia {{CANONICAL_DOMAIN}}
   server {
     listen 8443 ssl;
     http2 on;
-    server_name <TU_DOMINIO>;
+    server_name {{WWW_DOMAIN}};
+
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:TRAZA_TLS:10m;
+    ssl_session_tickets off;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header Permissions-Policy "geolocation=(self), microphone=(), camera=()" always;
+
+    return 301 https://{{CANONICAL_DOMAIN}}$request_uri;
+  }
+
+  # Puerto HTTPS (443 externo -> 8443 interno): punto de entrada único canónico
+  server {
+    listen 8443 ssl;
+    http2 on;
+    server_name {{CANONICAL_DOMAIN}};
 
     ssl_certificate /etc/nginx/certs/fullchain.pem;
     ssl_certificate_key /etc/nginx/certs/privkey.pem;
@@ -101,10 +149,12 @@ http {
 
     # HSTS y Permissions-Policy emitidos una sola vez en el borde TLS.
     # `proxy_hide_header` evita duplicación con el HSTS de defensa en profundidad de Express.
+    # `geolocation=(self)` habilita GEO-01 únicamente desde el mismo origen sobre HTTPS
+    # (sin liberar micrófono ni cámara y respetando siempre el permiso del usuario).
     # Express (`helmet()`) gestiona CSP, X-Frame-Options, X-Content-Type-Options y Referrer-Policy.
     proxy_hide_header Strict-Transport-Security;
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-    add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+    add_header Permissions-Policy "geolocation=(self), microphone=(), camera=()" always;
 
     location ^~ /assets/ {
       limit_except GET HEAD {
@@ -113,7 +163,7 @@ http {
       proxy_pass $traza_backend;
       proxy_http_version 1.1;
       proxy_set_header Connection "";
-      proxy_set_header Host $host;
+      proxy_set_header Host {{CANONICAL_DOMAIN}};
       proxy_set_header X-Real-IP $remote_addr;
       proxy_set_header X-Forwarded-For $remote_addr;
       proxy_set_header X-Forwarded-Proto https;
@@ -127,7 +177,7 @@ http {
       proxy_pass $traza_backend;
       proxy_http_version 1.1;
       proxy_set_header Connection "";
-      proxy_set_header Host $host;
+      proxy_set_header Host {{CANONICAL_DOMAIN}};
       proxy_set_header X-Real-IP $remote_addr;
       proxy_set_header X-Forwarded-For $remote_addr;
       proxy_set_header X-Forwarded-Proto https;
@@ -145,7 +195,7 @@ http {
       proxy_pass $traza_backend;
       proxy_http_version 1.1;
       proxy_set_header Connection "";
-      proxy_set_header Host $host;
+      proxy_set_header Host {{CANONICAL_DOMAIN}};
       proxy_set_header X-Real-IP $remote_addr;
       proxy_set_header X-Forwarded-For $remote_addr;
       proxy_set_header X-Forwarded-Proto https;
@@ -163,7 +213,7 @@ http {
       proxy_pass $traza_backend;
       proxy_http_version 1.1;
       proxy_set_header Connection "";
-      proxy_set_header Host $host;
+      proxy_set_header Host {{CANONICAL_DOMAIN}};
       proxy_set_header X-Real-IP $remote_addr;
       proxy_set_header X-Forwarded-For $remote_addr;
       proxy_set_header X-Forwarded-Proto https;
@@ -178,7 +228,7 @@ http {
       proxy_pass $traza_backend;
       proxy_http_version 1.1;
       proxy_set_header Connection "";
-      proxy_set_header Host $host;
+      proxy_set_header Host {{CANONICAL_DOMAIN}};
       proxy_set_header X-Real-IP $remote_addr;
       proxy_set_header X-Forwarded-For $remote_addr;
       proxy_set_header X-Forwarded-Proto https;

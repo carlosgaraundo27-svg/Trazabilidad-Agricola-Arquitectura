@@ -394,6 +394,101 @@ jobs:
             --tmpfs /var/cache/nginx:rw,noexec,nosuid,size=32m,uid=101,gid=101,mode=0700 \
             -v "$PWD/deploy/nginx.conf:/etc/nginx/nginx.conf:ro" \
             nginx:1.30.8-alpine nginx -t
+      - name: Validar plantilla Nginx TLS sintética (nginx -t, redirecciones y cabeceras)
+        run: |
+          set -euo pipefail
+          TMP_NGINX_DIR="$(mktemp -d)"
+          HTTP_CTR="traza-ci-nginx-http-$$"
+          TLS_CTR="traza-ci-nginx-tls-$$"
+          cleanup() {
+            docker rm -f "$HTTP_CTR" "$TLS_CTR" >/dev/null 2>&1 || true
+            rm -rf "$TMP_NGINX_DIR"
+          }
+          trap cleanup EXIT
+          mkdir -p "$TMP_NGINX_DIR/certs" "$TMP_NGINX_DIR/acme/.well-known/acme-challenge"
+          printf 'acme-ok\n' > "$TMP_NGINX_DIR/acme/.well-known/acme-challenge/probe-token"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -keyout "$TMP_NGINX_DIR/certs/privkey.pem" \
+            -out "$TMP_NGINX_DIR/certs/fullchain.pem" \
+            -subj "/CN=traza.example.test" \
+            -addext "subjectAltName=DNS:traza.example.test,DNS:www.traza.example.test" >/dev/null 2>&1
+          chmod 644 "$TMP_NGINX_DIR/certs/fullchain.pem" "$TMP_NGINX_DIR/certs/privkey.pem"
+          node scripts/render-nginx-tls.js \
+            --canonical traza.example.test \
+            --output "$TMP_NGINX_DIR/nginx-tls.conf"
+          chmod 644 "$TMP_NGINX_DIR/nginx-tls.conf"
+          docker run --rm \
+            --user 101:101 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=32m,uid=101,gid=101,mode=0700 \
+            --tmpfs /var/cache/nginx:rw,noexec,nosuid,size=32m,uid=101,gid=101,mode=0700 \
+            -v "$TMP_NGINX_DIR/nginx-tls.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$TMP_NGINX_DIR/certs:/etc/nginx/certs:ro" \
+            -v "$TMP_NGINX_DIR/acme:/var/www/acme:ro" \
+            nginx:1.30.8-alpine nginx -t
+          docker run -d --name "$HTTP_CTR" \
+            --user 101:101 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=32m,uid=101,gid=101,mode=0700 \
+            --tmpfs /var/cache/nginx:rw,noexec,nosuid,size=32m,uid=101,gid=101,mode=0700 \
+            -p 127.0.0.1:18081:8080 \
+            -v "$PWD/deploy/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            nginx:1.30.8-alpine >/dev/null
+          docker run -d --name "$TLS_CTR" \
+            --user 101:101 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=32m,uid=101,gid=101,mode=0700 \
+            --tmpfs /var/cache/nginx:rw,noexec,nosuid,size=32m,uid=101,gid=101,mode=0700 \
+            -p 127.0.0.1:18080:8080 \
+            -p 127.0.0.1:18443:8443 \
+            -v "$TMP_NGINX_DIR/nginx-tls.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$TMP_NGINX_DIR/certs:/etc/nginx/certs:ro" \
+            -v "$TMP_NGINX_DIR/acme:/var/www/acme:ro" \
+            nginx:1.30.8-alpine >/dev/null
+          for _ in $(seq 1 20); do
+            if docker exec "$HTTP_CTR" wget -q -O /dev/null http://127.0.0.1:8081/nginx-health && \
+               docker exec "$TLS_CTR" wget -q -O /dev/null http://127.0.0.1:8081/nginx-health; then
+              break
+            fi
+            sleep 0.5
+          done
+          HTTP_PRE="$(curl -sS -D - -o /dev/null http://127.0.0.1:18081/health)"
+          echo "$HTTP_PRE" | grep -iq '^permissions-policy: geolocation=(self), microphone=(), camera=()'
+          ! echo "$HTTP_PRE" | grep -iq '^strict-transport-security:'
+          H1="$(curl -sS -D - -o /dev/null -H 'Host: traza.example.test' 'http://127.0.0.1:18080/lote/42?tab=mapa')"
+          echo "$H1" | grep -q '^HTTP/1.1 301'
+          echo "$H1" | grep -iq '^location: https://traza.example.test/lote/42?tab=mapa'
+          H2="$(curl -sS -D - -o /dev/null -H 'Host: www.traza.example.test' 'http://127.0.0.1:18080/lote/42?tab=mapa')"
+          echo "$H2" | grep -q '^HTTP/1.1 301'
+          echo "$H2" | grep -iq '^location: https://traza.example.test/lote/42?tab=mapa'
+          ACME_BODY="$(curl -fsS -H 'Host: traza.example.test' 'http://127.0.0.1:18080/.well-known/acme-challenge/probe-token')"
+          test "$ACME_BODY" = "acme-ok"
+          H_EVIL="$(curl -sS -D - -o /dev/null -H 'Host: evil.example.net' 'http://127.0.0.1:18080/lote/42')"
+          echo "$H_EVIL" | grep -q '^HTTP/1.1 421'
+          ! echo "$H_EVIL" | grep -iq '^location:'
+          S_WWW="$(curl -sS --cacert "$TMP_NGINX_DIR/certs/fullchain.pem" --resolve www.traza.example.test:18443:127.0.0.1 -D - -o /dev/null 'https://www.traza.example.test:18443/lote/42?tab=mapa')"
+          echo "$S_WWW" | grep -qE '^HTTP/(1\.1|2) 301'
+          echo "$S_WWW" | grep -iq '^location: https://traza.example.test/lote/42?tab=mapa'
+          echo "$S_WWW" | grep -iq '^strict-transport-security: max-age=31536000; includeSubDomains'
+          echo "$S_WWW" | grep -iq '^permissions-policy: geolocation=(self), microphone=(), camera=()'
+          S_APEX="$(curl -sS --cacert "$TMP_NGINX_DIR/certs/fullchain.pem" --resolve traza.example.test:18443:127.0.0.1 -D - -o /dev/null 'https://traza.example.test:18443/health')"
+          echo "$S_APEX" | grep -iq '^strict-transport-security: max-age=31536000; includeSubDomains'
+          echo "$S_APEX" | grep -iq '^permissions-policy: geolocation=(self), microphone=(), camera=()'
+          ! echo "$S_APEX" | grep -iqE '^server: nginx/[0-9]'
+          S_EVIL_HOST="$(curl -sS --http1.1 --cacert "$TMP_NGINX_DIR/certs/fullchain.pem" --resolve traza.example.test:18443:127.0.0.1 -H 'Host: evil.example.net' -D - -o /dev/null 'https://traza.example.test:18443/lote/42')"
+          echo "$S_EVIL_HOST" | grep -q '^HTTP/1.1 421'
+          ! echo "$S_EVIL_HOST" | grep -iq '^location:'
+          if curl -sS --cacert "$TMP_NGINX_DIR/certs/fullchain.pem" --resolve evil.example.net:18443:127.0.0.1 -o /dev/null 'https://evil.example.net:18443/' 2>/dev/null; then
+            echo "ERROR: SNI arbitrario no fue rechazado por default_server TLS." >&2
+            exit 1
+          fi
+          echo "OK: Nginx HTTP pre-TLS y TLS sintético validados (Permissions-Policy, redirección www canónica y anti-Host-spoofing)."
       - run: node node_modules/@playwright/test/cli.js install --with-deps chromium
       - run: node scripts/setup-env.js
       - run: node --env-file=.env scripts/verify-compose.js --test

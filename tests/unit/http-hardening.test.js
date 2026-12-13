@@ -21,7 +21,16 @@ import {
   NO_STORE_CACHE_CONTROL,
 } from "../../server/http.js";
 import { AppError } from "../../server/shared/errors.js";
-import { renderNginxTlsConfig } from "../../scripts/render-nginx-tls.js";
+import {
+  hasHostBasedRedirect,
+  parseCliArgs,
+  renderNginxTlsConfig,
+  renderNginxTlsFile,
+  resolveWwwDomain,
+  runCli,
+  validateCanonicalDomain,
+  validateHostname,
+} from "../../scripts/render-nginx-tls.js";
 
 const validPublicId = "9aa2f528-ee5c-4c7e-bc1e-28a2beb9704e";
 
@@ -360,7 +369,7 @@ test("resolveRedisClientOptions y resolveRedisConfigFromEnv: soportan URL, archi
   assert.equal(resolveRedisClientOptions(undefined), null);
 });
 
-test("Nginx HTTP y TLS: Permissions-Policy geolocation=(self) y redirección www sin open redirect", () => {
+test("Nginx HTTP y TLS: Permissions-Policy geolocation=(self) y redirección www sin open redirect", async () => {
   const httpConf = readFileSync("deploy/nginx.conf", "utf8");
   const tlsTemplate = readFileSync("deploy/nginx-tls.conf.template", "utf8");
 
@@ -374,7 +383,47 @@ test("Nginx HTTP y TLS: Permissions-Policy geolocation=(self) y redirección www
     /add_header Permissions-Policy "geolocation=\(self\), microphone=\(\), camera=\(\)" always;/,
   );
   assert.doesNotMatch(tlsTemplate, /geolocation=\(\)/);
-  assert.doesNotMatch(tlsTemplate, /return\s+30[1278]\s+[^;]*\$host\b/i);
+  assert.equal(hasHostBasedRedirect(tlsTemplate), false);
+  assert.equal(
+    hasHostBasedRedirect("return 301 https://$host$request_uri;"),
+    true,
+  );
+
+  assert.equal(validateHostname("TRAZA.EXAMPLE.TEST"), "traza.example.test");
+  assert.equal(
+    validateCanonicalDomain("traza.example.test"),
+    "traza.example.test",
+  );
+  assert.equal(
+    resolveWwwDomain("traza.example.test"),
+    "www.traza.example.test",
+  );
+  assert.equal(
+    resolveWwwDomain("traza.example.test", "portal.traza.example.test"),
+    "portal.traza.example.test",
+  );
+
+  assert.throws(() => validateHostname(null), TypeError);
+  for (const bad of [
+    "",
+    "localhost",
+    "traza.local",
+    "127.0.0.1",
+    "traza.123",
+    "bad domain.test",
+    "https://traza.example.test",
+    "a".repeat(250) + ".test",
+  ]) {
+    assert.throws(() => validateHostname(bad));
+  }
+  assert.throws(
+    () => validateCanonicalDomain("www.traza.example.test"),
+    /sin prefijo www/,
+  );
+  assert.throws(
+    () => resolveWwwDomain("traza.example.test", "traza.example.test"),
+    /no puede ser igual/,
+  );
 
   const rendered = renderNginxTlsConfig(tlsTemplate, {
     canonicalDomain: "traza.example.test",
@@ -386,4 +435,84 @@ test("Nginx HTTP y TLS: Permissions-Policy geolocation=(self) y redirección www
   assert.match(rendered, /listen 8080 default_server;/);
   assert.match(rendered, /listen 8443 ssl default_server;/);
   assert.match(rendered, /ssl_reject_handshake on;/);
+
+  assert.throws(() => renderNginxTlsConfig(null), TypeError);
+  assert.throws(
+    () =>
+      renderNginxTlsConfig("   ", { canonicalDomain: "traza.example.test" }),
+    /está vacía/,
+  );
+  assert.throws(
+    () =>
+      renderNginxTlsConfig("server { listen 8080; }", {
+        canonicalDomain: "traza.example.test",
+      }),
+    /debe declarar/,
+  );
+  assert.throws(
+    () =>
+      renderNginxTlsConfig(
+        "server_name {{CANONICAL_DOMAIN}} {{WWW_DOMAIN}} {{EXTRA}};",
+        { canonicalDomain: "traza.example.test" },
+      ),
+    /placeholders sin sustituir/,
+  );
+  assert.throws(
+    () =>
+      renderNginxTlsConfig(
+        "server_name {{CANONICAL_DOMAIN}} {{WWW_DOMAIN}}; return 301 https://$host$request_uri;",
+        { canonicalDomain: "traza.example.test" },
+      ),
+    /prohibido usar \$host/,
+  );
+
+  assert.deepEqual(
+    parseCliArgs([
+      "--template",
+      "deploy/nginx-tls.conf.template",
+      "--canonical",
+      "traza.example.test",
+      "--www",
+      "www.traza.example.test",
+      "--output",
+      "out.conf",
+    ]),
+    {
+      templatePath: "deploy/nginx-tls.conf.template",
+      canonicalDomain: "traza.example.test",
+      wwwDomain: "www.traza.example.test",
+      outputPath: "out.conf",
+    },
+  );
+  assert.throws(() => parseCliArgs(["--unknown"]), /no reconocido/);
+
+  const dir = mkdtempSync(path.join(tmpdir(), "traza-nginx-unit-"));
+  try {
+    const outFile = path.join(dir, "nginx-prod.conf");
+    const logs = [];
+    const res = await runCli(
+      [
+        "--template",
+        "deploy/nginx-tls.conf.template",
+        "--canonical",
+        "traza.example.test",
+        "--output",
+        outFile,
+      ],
+      (line) => logs.push(line),
+    );
+    assert.equal(res.canonicalDomain, "traza.example.test");
+    assert.equal(res.wwwDomain, "www.traza.example.test");
+    assert.match(logs[0], /OK: Nginx TLS renderizado/);
+    assert.match(
+      readFileSync(outFile, "utf8"),
+      /return 301 https:\/\/traza\.example\.test\$request_uri;/,
+    );
+    await assert.rejects(
+      () => renderNginxTlsFile({ canonicalDomain: "traza.example.test" }),
+      TypeError,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

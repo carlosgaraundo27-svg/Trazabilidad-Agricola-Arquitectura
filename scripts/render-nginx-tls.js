@@ -2,13 +2,21 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const HOSTNAME_LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
-const FQDN_REGEX = new RegExp(`^${HOSTNAME_LABEL}(?:\\.${HOSTNAME_LABEL})+$`);
+const FQDN_REGEX =
+  /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const IPV4_REGEX = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+
+export function hasHostBasedRedirect(configText) {
+  for (const statement of configText.split(";")) {
+    if (/\breturn\s+30[1278]\b/i.test(statement) && /\$host\b/i.test(statement))
+      return true;
+  }
+  return false;
+}
 
 export function validateHostname(raw, label = "dominio") {
   if (typeof raw !== "string") {
-    throw new Error(`${label} debe ser una cadena no vacía.`);
+    throw new TypeError(`${label} debe ser una cadena no vacía.`);
   }
   const normalized = raw.trim().toLowerCase();
   if (
@@ -52,7 +60,10 @@ export function renderNginxTlsConfig(
   template,
   { canonicalDomain, wwwDomain } = {},
 ) {
-  if (typeof template !== "string" || !template.trim()) {
+  if (typeof template !== "string") {
+    throw new TypeError("La plantilla Nginx TLS debe ser texto.");
+  }
+  if (!template.trim()) {
     throw new Error("La plantilla Nginx TLS está vacía.");
   }
   const canonical = validateCanonicalDomain(canonicalDomain);
@@ -74,7 +85,7 @@ export function renderNginxTlsConfig(
   if (/\{\{[A-Z0-9_]+\}\}|<TU_DOMINIO>/.test(rendered)) {
     throw new Error("Quedaron placeholders sin sustituir en Nginx TLS.");
   }
-  if (/return\s+30[1278]\s+[^;]*\$host\b/i.test(rendered)) {
+  if (hasHostBasedRedirect(rendered)) {
     throw new Error(
       "Configuración insegura: prohibido usar $host en redirecciones HTTP/HTTPS.",
     );
@@ -88,8 +99,8 @@ export async function renderNginxTlsFile({
   canonicalDomain,
   wwwDomain,
 }) {
-  if (!outputPath || typeof outputPath !== "string") {
-    throw new Error(
+  if (typeof outputPath !== "string" || !outputPath.trim()) {
+    throw new TypeError(
       "outputPath es obligatorio para escribir la configuración.",
     );
   }
@@ -136,14 +147,19 @@ export function parseCliArgs(argv) {
   return args;
 }
 
+export async function runCli(argv, log = console.log) {
+  const parsed = parseCliArgs(argv);
+  const result = await renderNginxTlsFile(parsed);
+  log(
+    `OK: Nginx TLS renderizado para ${result.canonicalDomain} (www: ${result.wwwDomain}) -> ${result.outputPath}`,
+  );
+  return result;
+}
+
 const isDirectExecution =
   process.argv[1] &&
   import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isDirectExecution) {
-  const parsed = parseCliArgs(process.argv.slice(2));
-  const result = await renderNginxTlsFile(parsed);
-  console.log(
-    `OK: Nginx TLS renderizado para ${result.canonicalDomain} (www: ${result.wwwDomain}) -> ${result.outputPath}`,
-  );
+  await runCli(process.argv.slice(2));
 }

@@ -1,0 +1,4202 @@
+{
+  "sourceSha": "6d6fcd426672d9ea174aa97e51b3359e388086e3",
+  "startedAt": "2026-12-13T14:14:58.786Z",
+  "platform": {
+    "type": "Linux",
+    "release": "7.0.0-1020-azure",
+    "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+    "cpuCount": 4,
+    "totalMemoryBytes": 16759422976,
+    "clockTicksPerSecond": 100,
+    "processLimits": "Limit                     Soft Limit           Hard Limit           Units     \nMax cpu time              unlimited            unlimited            seconds   \nMax file size             unlimited            unlimited            bytes     \nMax data size             unlimited            unlimited            bytes     \nMax stack size            16777216             unlimited            bytes     \nMax core file size        unlimited            unlimited            bytes     \nMax resident set          unlimited            unlimited            bytes     \nMax processes             58121                58121                processes \nMax open files            65536                65536                files     \nMax locked memory         8388608              8388608              bytes     \nMax address space         unlimited            unlimited            bytes     \nMax file locks            unlimited            unlimited            locks     \nMax pending signals       58121                58121                signals   \nMax msgqueue size         819200               819200               bytes     \nMax nice priority         0                    0                    \nMax realtime priority     0                    0                    \nMax realtime timeout      unlimited            unlimited            us        \n"
+  },
+  "steps": [
+    {
+      "executable": "/usr/bin/getconf",
+      "args": [
+        "CLK_TCK"
+      ],
+      "code": 0,
+      "milliseconds": 13
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "compose",
+        "-f",
+        "scripts/sprint02/compose.yaml",
+        "up",
+        "-d",
+        "--wait",
+        "db",
+        "redis"
+      ],
+      "code": 0,
+      "milliseconds": 23708
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "pull",
+        "grafana/k6:latest"
+      ],
+      "code": 0,
+      "milliseconds": 5784
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "image",
+        "inspect",
+        "postgres:18",
+        "redis:8-alpine",
+        "grafana/k6:latest"
+      ],
+      "code": 0,
+      "milliseconds": 95
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "run",
+        "--rm",
+        "grafana/k6:latest",
+        "version"
+      ],
+      "code": 0,
+      "milliseconds": 1749
+    },
+    {
+      "executable": "/opt/hostedtoolcache/node/24.22.3/x64/bin/node",
+      "args": [
+        "scripts/sprint02/prepare-lab.js"
+      ],
+      "code": 0,
+      "milliseconds": 13609
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "compose",
+        "-f",
+        "scripts/sprint02/compose.yaml",
+        "exec",
+        "-T",
+        "db",
+        "psql",
+        "-U",
+        "sprint02",
+        "-d",
+        "sprint02_lab",
+        "-c",
+        "ANALYZE;"
+      ],
+      "code": 0,
+      "milliseconds": 318
+    },
+    {
+      "executable": "/opt/hostedtoolcache/node/24.22.3/x64/bin/node",
+      "args": [
+        "scripts/sprint02/analyze-postgres.js"
+      ],
+      "code": 0,
+      "milliseconds": 111
+    },
+    {
+      "executable": "/opt/hostedtoolcache/node/24.22.3/x64/bin/node",
+      "args": [
+        "scripts/sprint02/compare-cache.js"
+      ],
+      "code": 0,
+      "milliseconds": 424
+    },
+    {
+      "executable": "/opt/hostedtoolcache/node/24.22.3/x64/bin/node",
+      "args": [
+        "scripts/sprint02/compare-cache.js"
+      ],
+      "code": 0,
+      "milliseconds": 602
+    },
+    {
+      "executable": "/opt/hostedtoolcache/node/24.22.3/x64/bin/node",
+      "args": [
+        "scripts/sprint02/compare-cache.js"
+      ],
+      "code": 0,
+      "milliseconds": 453
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "compose",
+        "-f",
+        "scripts/sprint02/compose.yaml",
+        "stop",
+        "redis"
+      ],
+      "code": 0,
+      "milliseconds": 317
+    },
+    {
+      "executable": "/opt/hostedtoolcache/node/24.22.3/x64/bin/node",
+      "args": [
+        "scripts/sprint02/compare-cache.js"
+      ],
+      "code": 0,
+      "milliseconds": 3474
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "compose",
+        "-f",
+        "scripts/sprint02/compose.yaml",
+        "up",
+        "-d",
+        "redis"
+      ],
+      "code": 0,
+      "milliseconds": 595
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2062
+    },
+    {
+      "executable": "/opt/hostedtoolcache/node/24.22.3/x64/bin/node",
+      "args": [
+        "scripts/sprint02/sync50.js"
+      ],
+      "code": 0,
+      "milliseconds": 643
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "compose",
+        "-f",
+        "scripts/sprint02/compose.yaml",
+        "stop",
+        "redis"
+      ],
+      "code": 0,
+      "milliseconds": 551
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "compose",
+        "-f",
+        "scripts/sprint02/compose.yaml",
+        "up",
+        "-d",
+        "redis"
+      ],
+      "code": 0,
+      "milliseconds": 1070
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 3045
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2051
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1059
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1059
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1058
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2051
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1058
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2051
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "run",
+        "--rm",
+        "--network",
+        "host",
+        "--name",
+        "sprint02-k6",
+        "--user",
+        "1001:1001",
+        "--ulimit",
+        "nofile=8192:8192",
+        "-v",
+        "/home/runner/work/Trazabilidad-Agricola-Arquitectura/Trazabilidad-Agricola-Arquitectura:/work",
+        "-w",
+        "/work",
+        "-e",
+        "SPRINT02_INDEPENDENT_HOST=true",
+        "-e",
+        "SPRINT02_BASE_URL=http://127.0.0.1:3302",
+        "-e",
+        "SPRINT02_SOURCE_SHA=6d6fcd426672d9ea174aa97e51b3359e388086e3",
+        "-e",
+        "SPRINT02_PUBLIC_ID=8dd1ce78-c68f-4855-b9f2-6cd05e16a9c3",
+        "-e",
+        "SPRINT02_STAGE=smoke",
+        "-e",
+        "SPRINT02_TRAFFIC_PROFILE=abuse",
+        "-e",
+        "SPRINT02_PUBLIC_IDS=[\"8dd1ce78-c68f-4855-b9f2-6cd05e16a9c3\",\"d29525bb-0d7a-4d83-9f00-8a3d172465c0\",\"b3b72e9a-f1d3-4c23-991d-db6e77ead997\",\"714cc40b-2a02-4d47-a98d-29353a9934db\",\"b05f26ce-70f3-4497-bdb8-432a954bdfa1\",\"aa81bb08-2e59-4d62-8cd5-b9911c3a2ccb\",\"7139c6f1-08fb-47f6-b74e-9b3bbba699ad\",\"5608d0ea-58c0-4375-9f17-9ef88cf88d31\",\"d1b9b6f3-28ea-4f41-88d2-354b37b497a9\",\"4ddf9431-28da-40d8-8633-3fb9d5bc0f2f\",\"a545422c-64bd-4968-9787-246f7ac2a231\",\"2f2d6b1b-c63c-462f-ae07-2ac82bc31ace\",\"58194ce1-31d8-406b-8d0d-c141b7b9baf8\",\"7461beaa-5eca-4594-8760-e8b12636710d\",\"ee8f01f9-0d3d-4294-b434-8ba9930f53ff\",\"fa9da5de-e02d-4347-918b-0ec3b326a900\",\"54b83692-e1ba-46f2-b08f-5979b68abfcb\",\"15ac91df-b6be-46e9-a39d-7eef057db6b6\",\"f42cf3d1-d099-42b7-aa71-426880492683\",\"f8d9eae9-6c9c-4fa8-a378-31934fe8e26e\",\"1fad06ea-7f59-4273-bb98-58a1fe9bb417\",\"fa40be25-97ab-4b6b-82e0-60aa75e5afcb\",\"6fb7a056-9f84-4444-bf2e-b2f106159d90\",\"b16ae95e-cc50-4cce-98a5-cd304a41a264\",\"1ce9fd4e-afab-4d24-a511-6d60fdc0c20e\",\"ff6bb0f4-4dee-4b5e-b783-3fa340f4267d\",\"021b2a8d-daa1-4084-9aa1-db21255c9c1b\",\"3b59c8e5-fec0-485a-a8ba-76ddbcac8f11\",\"7b793185-854b-4740-97b5-4275456eca7a\",\"1e077dbf-98f4-4436-8cee-46da116c06d4\",\"79428928-e680-41fd-9f3c-855e3df1cd62\",\"84a55553-35f4-42c1-822e-3883c717e929\",\"0c3bd482-4df4-4d90-88ac-9163c4083bf3\",\"1427ccc0-72a9-4b3e-b042-a81c7dc4c9e6\",\"b9f738fe-e63b-4da0-abd0-f8239e088178\",\"4b3289e7-1ba4-411a-83b5-e0331a304c0f\",\"93d42656-1f45-408e-ae8b-2a2bc75de203\",\"0d12ac79-8cee-4281-988a-bbc85cec10da\",\"2e2fc9d3-733d-4835-9fc1-675ec283c981\",\"8796db32-22a1-4c10-8e6f-ac2e26065cfe\",\"2db9681d-68f4-4d54-91e0-02b868a4c101\",\"df30db43-9410-4f64-99da-289f14bf5d30\",\"2b821e40-8f54-46ff-8a47-fad8720a987d\",\"0ce02196-0568-403b-8768-b62af45121ea\",\"e10c5379-05ef-47ac-8625-5fa8668591a3\",\"cbb60455-2dd8-4e4c-aad4-b7662b6b0481\",\"9faf95d1-3905-4d2e-a097-f4068b5e9f52\",\"d57f0108-79a4-4a84-96a0-d35ea2a5753e\",\"d327d327-1f90-432d-9213-546bba55be21\",\"6bf9c53a-16f2-424f-8381-0d0d9d65cbdd\",\"19699bf7-919d-4bbf-8e26-0a12563f8259\",\"0ee3ee66-3a31-4620-95c2-e7511d09e842\",\"bc79b22f-ad16-4c3d-b759-3e3638cf283c\",\"dd8c9d1a-8eca-4d8d-aa48-ed0f531e0a2c\",\"ee3aa735-862f-47ab-9b14-2d1af3f66992\",\"4fe76026-4079-422d-b484-61244d2afe71\",\"4f2d1c67-0a28-434e-af96-70db5587dc3b\",\"ed0f5a32-bea9-448a-b273-e4a6fb789821\",\"d4cc1e86-2d66-4c94-8078-d93fe70ab83c\",\"66167af9-0693-4a27-a265-465eee5cf235\",\"bfcbf2b4-7812-4c8c-bae6-366a593fd9bd\",\"0ecf0947-bc0c-4aa6-a2f2-efc9089fd985\",\"9f851e7b-6d47-4112-a3c5-605359e3dba6\",\"11a18503-b094-49e0-8139-42523d8bc822\",\"4b8a754f-4687-430e-89ab-36cc812caf85\",\"edd5dbe2-3f23-4d07-9381-2dd6c43ecdfd\",\"b56adccb-eb6b-403b-9041-853614246f47\",\"3c5ff7de-63b1-4ff2-875a-6b5a602218ef\",\"2224e25b-4019-4c27-b871-11a5d3eea378\",\"f263e22b-dd03-49f0-84c1-f3b5a26c5741\",\"28114f19-94f6-4949-8f1c-9cfef14efb75\",\"b16660af-ad14-4db9-a90f-f753377cc510\",\"63356939-67c8-4a58-9799-6d75d6f88ac2\",\"d303a643-211f-4e9d-a239-12047e12fee4\",\"7324bbdd-d5bd-4d62-9150-42053d8fbaeb\",\"56967fec-ba87-4fe2-98cd-1d31a5092ca1\",\"16c630c2-882e-44bd-bda1-2c837003b399\",\"7ce732cf-67da-4e59-91c1-1afc4adee707\",\"2a58c431-ebc2-49a1-8fb7-4d6194a24ebf\",\"b1c0ee43-b549-41ae-9670-94e1f25f32a1\",\"8f5c1c34-425c-47b9-9650-3de330f1c06d\",\"80d7adb2-c6b2-40fa-98c8-ddf597d557db\",\"23bcfe7e-1a21-45b8-bd14-373c8bf3b689\",\"4b5c2d36-0185-4b44-9fc1-74b76cf9d2d7\",\"f921dbf8-1f56-44b1-ba30-185875f38576\",\"1f683654-3e06-4883-8fef-e7c530358648\",\"74d511c8-289a-4b93-8a88-06077d793c97\",\"016047e7-9d4d-4936-92ef-a541f1ca790c\",\"761696eb-e2c8-4104-a491-803211a54a68\",\"97cc8a85-8e23-4e2b-9304-99f756ae9bff\",\"42ee2b85-6aea-43d7-ade1-1331f132a5c6\",\"cba6caa4-e913-4902-bc71-fd9f79211b3b\",\"75a401de-ec84-4df3-a63b-b39a309f8a2c\",\"1d478685-f731-4e02-b36a-fbc621311fce\",\"216a8d61-aedc-443d-bb8e-531923f66fc7\",\"a4240dde-2ddc-4130-bf23-e392056743bf\",\"c3bf2335-2229-4850-8309-2da2c788d6e4\",\"c1909950-f1ba-4ac6-954a-5ebccbc7dd4b\",\"5b4a5e13-3a57-416c-83dc-1e1389a32005\",\"4091d7e7-a30e-490d-86c7-482a5f217e2e\"]",
+        "grafana/k6:latest",
+        "run",
+        "scripts/sprint02/qr-load.js"
+      ],
+      "code": 0,
+      "milliseconds": 45687
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2041
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2042
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2042
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2040
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1044
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1052
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2042
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2042
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2042
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2041
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1045
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2041
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1058
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2052
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1060
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1060
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2058
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1065
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1059
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2051
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1058
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2051
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2051
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1059
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "run",
+        "--rm",
+        "--network",
+        "host",
+        "--name",
+        "sprint02-k6",
+        "--user",
+        "1001:1001",
+        "--ulimit",
+        "nofile=8192:8192",
+        "-v",
+        "/home/runner/work/Trazabilidad-Agricola-Arquitectura/Trazabilidad-Agricola-Arquitectura:/work",
+        "-w",
+        "/work",
+        "-e",
+        "SPRINT02_INDEPENDENT_HOST=true",
+        "-e",
+        "SPRINT02_BASE_URL=http://127.0.0.1:3302",
+        "-e",
+        "SPRINT02_SOURCE_SHA=6d6fcd426672d9ea174aa97e51b3359e388086e3",
+        "-e",
+        "SPRINT02_PUBLIC_ID=8dd1ce78-c68f-4855-b9f2-6cd05e16a9c3",
+        "-e",
+        "SPRINT02_STAGE=10",
+        "-e",
+        "SPRINT02_TRAFFIC_PROFILE=abuse",
+        "-e",
+        "SPRINT02_PUBLIC_IDS=[\"8dd1ce78-c68f-4855-b9f2-6cd05e16a9c3\",\"d29525bb-0d7a-4d83-9f00-8a3d172465c0\",\"b3b72e9a-f1d3-4c23-991d-db6e77ead997\",\"714cc40b-2a02-4d47-a98d-29353a9934db\",\"b05f26ce-70f3-4497-bdb8-432a954bdfa1\",\"aa81bb08-2e59-4d62-8cd5-b9911c3a2ccb\",\"7139c6f1-08fb-47f6-b74e-9b3bbba699ad\",\"5608d0ea-58c0-4375-9f17-9ef88cf88d31\",\"d1b9b6f3-28ea-4f41-88d2-354b37b497a9\",\"4ddf9431-28da-40d8-8633-3fb9d5bc0f2f\",\"a545422c-64bd-4968-9787-246f7ac2a231\",\"2f2d6b1b-c63c-462f-ae07-2ac82bc31ace\",\"58194ce1-31d8-406b-8d0d-c141b7b9baf8\",\"7461beaa-5eca-4594-8760-e8b12636710d\",\"ee8f01f9-0d3d-4294-b434-8ba9930f53ff\",\"fa9da5de-e02d-4347-918b-0ec3b326a900\",\"54b83692-e1ba-46f2-b08f-5979b68abfcb\",\"15ac91df-b6be-46e9-a39d-7eef057db6b6\",\"f42cf3d1-d099-42b7-aa71-426880492683\",\"f8d9eae9-6c9c-4fa8-a378-31934fe8e26e\",\"1fad06ea-7f59-4273-bb98-58a1fe9bb417\",\"fa40be25-97ab-4b6b-82e0-60aa75e5afcb\",\"6fb7a056-9f84-4444-bf2e-b2f106159d90\",\"b16ae95e-cc50-4cce-98a5-cd304a41a264\",\"1ce9fd4e-afab-4d24-a511-6d60fdc0c20e\",\"ff6bb0f4-4dee-4b5e-b783-3fa340f4267d\",\"021b2a8d-daa1-4084-9aa1-db21255c9c1b\",\"3b59c8e5-fec0-485a-a8ba-76ddbcac8f11\",\"7b793185-854b-4740-97b5-4275456eca7a\",\"1e077dbf-98f4-4436-8cee-46da116c06d4\",\"79428928-e680-41fd-9f3c-855e3df1cd62\",\"84a55553-35f4-42c1-822e-3883c717e929\",\"0c3bd482-4df4-4d90-88ac-9163c4083bf3\",\"1427ccc0-72a9-4b3e-b042-a81c7dc4c9e6\",\"b9f738fe-e63b-4da0-abd0-f8239e088178\",\"4b3289e7-1ba4-411a-83b5-e0331a304c0f\",\"93d42656-1f45-408e-ae8b-2a2bc75de203\",\"0d12ac79-8cee-4281-988a-bbc85cec10da\",\"2e2fc9d3-733d-4835-9fc1-675ec283c981\",\"8796db32-22a1-4c10-8e6f-ac2e26065cfe\",\"2db9681d-68f4-4d54-91e0-02b868a4c101\",\"df30db43-9410-4f64-99da-289f14bf5d30\",\"2b821e40-8f54-46ff-8a47-fad8720a987d\",\"0ce02196-0568-403b-8768-b62af45121ea\",\"e10c5379-05ef-47ac-8625-5fa8668591a3\",\"cbb60455-2dd8-4e4c-aad4-b7662b6b0481\",\"9faf95d1-3905-4d2e-a097-f4068b5e9f52\",\"d57f0108-79a4-4a84-96a0-d35ea2a5753e\",\"d327d327-1f90-432d-9213-546bba55be21\",\"6bf9c53a-16f2-424f-8381-0d0d9d65cbdd\",\"19699bf7-919d-4bbf-8e26-0a12563f8259\",\"0ee3ee66-3a31-4620-95c2-e7511d09e842\",\"bc79b22f-ad16-4c3d-b759-3e3638cf283c\",\"dd8c9d1a-8eca-4d8d-aa48-ed0f531e0a2c\",\"ee3aa735-862f-47ab-9b14-2d1af3f66992\",\"4fe76026-4079-422d-b484-61244d2afe71\",\"4f2d1c67-0a28-434e-af96-70db5587dc3b\",\"ed0f5a32-bea9-448a-b273-e4a6fb789821\",\"d4cc1e86-2d66-4c94-8078-d93fe70ab83c\",\"66167af9-0693-4a27-a265-465eee5cf235\",\"bfcbf2b4-7812-4c8c-bae6-366a593fd9bd\",\"0ecf0947-bc0c-4aa6-a2f2-efc9089fd985\",\"9f851e7b-6d47-4112-a3c5-605359e3dba6\",\"11a18503-b094-49e0-8139-42523d8bc822\",\"4b8a754f-4687-430e-89ab-36cc812caf85\",\"edd5dbe2-3f23-4d07-9381-2dd6c43ecdfd\",\"b56adccb-eb6b-403b-9041-853614246f47\",\"3c5ff7de-63b1-4ff2-875a-6b5a602218ef\",\"2224e25b-4019-4c27-b871-11a5d3eea378\",\"f263e22b-dd03-49f0-84c1-f3b5a26c5741\",\"28114f19-94f6-4949-8f1c-9cfef14efb75\",\"b16660af-ad14-4db9-a90f-f753377cc510\",\"63356939-67c8-4a58-9799-6d75d6f88ac2\",\"d303a643-211f-4e9d-a239-12047e12fee4\",\"7324bbdd-d5bd-4d62-9150-42053d8fbaeb\",\"56967fec-ba87-4fe2-98cd-1d31a5092ca1\",\"16c630c2-882e-44bd-bda1-2c837003b399\",\"7ce732cf-67da-4e59-91c1-1afc4adee707\",\"2a58c431-ebc2-49a1-8fb7-4d6194a24ebf\",\"b1c0ee43-b549-41ae-9670-94e1f25f32a1\",\"8f5c1c34-425c-47b9-9650-3de330f1c06d\",\"80d7adb2-c6b2-40fa-98c8-ddf597d557db\",\"23bcfe7e-1a21-45b8-bd14-373c8bf3b689\",\"4b5c2d36-0185-4b44-9fc1-74b76cf9d2d7\",\"f921dbf8-1f56-44b1-ba30-185875f38576\",\"1f683654-3e06-4883-8fef-e7c530358648\",\"74d511c8-289a-4b93-8a88-06077d793c97\",\"016047e7-9d4d-4936-92ef-a541f1ca790c\",\"761696eb-e2c8-4104-a491-803211a54a68\",\"97cc8a85-8e23-4e2b-9304-99f756ae9bff\",\"42ee2b85-6aea-43d7-ade1-1331f132a5c6\",\"cba6caa4-e913-4902-bc71-fd9f79211b3b\",\"75a401de-ec84-4df3-a63b-b39a309f8a2c\",\"1d478685-f731-4e02-b36a-fbc621311fce\",\"216a8d61-aedc-443d-bb8e-531923f66fc7\",\"a4240dde-2ddc-4130-bf23-e392056743bf\",\"c3bf2335-2229-4850-8309-2da2c788d6e4\",\"c1909950-f1ba-4ac6-954a-5ebccbc7dd4b\",\"5b4a5e13-3a57-416c-83dc-1e1389a32005\",\"4091d7e7-a30e-490d-86c7-482a5f217e2e\"]",
+        "grafana/k6:latest",
+        "run",
+        "scripts/sprint02/qr-load.js"
+      ],
+      "code": 99,
+      "milliseconds": 180686
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 3051
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1058
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "run",
+        "--rm",
+        "--network",
+        "host",
+        "--name",
+        "sprint02-k6",
+        "--user",
+        "1001:1001",
+        "--ulimit",
+        "nofile=8192:8192",
+        "-v",
+        "/home/runner/work/Trazabilidad-Agricola-Arquitectura/Trazabilidad-Agricola-Arquitectura:/work",
+        "-w",
+        "/work",
+        "-e",
+        "SPRINT02_INDEPENDENT_HOST=true",
+        "-e",
+        "SPRINT02_BASE_URL=http://127.0.0.1:3302",
+        "-e",
+        "SPRINT02_SOURCE_SHA=6d6fcd426672d9ea174aa97e51b3359e388086e3",
+        "-e",
+        "SPRINT02_PUBLIC_ID=8dd1ce78-c68f-4855-b9f2-6cd05e16a9c3",
+        "-e",
+        "SPRINT02_STAGE=smoke",
+        "-e",
+        "SPRINT02_TRAFFIC_PROFILE=capacity",
+        "-e",
+        "SPRINT02_PUBLIC_IDS=[\"8dd1ce78-c68f-4855-b9f2-6cd05e16a9c3\",\"d29525bb-0d7a-4d83-9f00-8a3d172465c0\",\"b3b72e9a-f1d3-4c23-991d-db6e77ead997\",\"714cc40b-2a02-4d47-a98d-29353a9934db\",\"b05f26ce-70f3-4497-bdb8-432a954bdfa1\",\"aa81bb08-2e59-4d62-8cd5-b9911c3a2ccb\",\"7139c6f1-08fb-47f6-b74e-9b3bbba699ad\",\"5608d0ea-58c0-4375-9f17-9ef88cf88d31\",\"d1b9b6f3-28ea-4f41-88d2-354b37b497a9\",\"4ddf9431-28da-40d8-8633-3fb9d5bc0f2f\",\"a545422c-64bd-4968-9787-246f7ac2a231\",\"2f2d6b1b-c63c-462f-ae07-2ac82bc31ace\",\"58194ce1-31d8-406b-8d0d-c141b7b9baf8\",\"7461beaa-5eca-4594-8760-e8b12636710d\",\"ee8f01f9-0d3d-4294-b434-8ba9930f53ff\",\"fa9da5de-e02d-4347-918b-0ec3b326a900\",\"54b83692-e1ba-46f2-b08f-5979b68abfcb\",\"15ac91df-b6be-46e9-a39d-7eef057db6b6\",\"f42cf3d1-d099-42b7-aa71-426880492683\",\"f8d9eae9-6c9c-4fa8-a378-31934fe8e26e\",\"1fad06ea-7f59-4273-bb98-58a1fe9bb417\",\"fa40be25-97ab-4b6b-82e0-60aa75e5afcb\",\"6fb7a056-9f84-4444-bf2e-b2f106159d90\",\"b16ae95e-cc50-4cce-98a5-cd304a41a264\",\"1ce9fd4e-afab-4d24-a511-6d60fdc0c20e\",\"ff6bb0f4-4dee-4b5e-b783-3fa340f4267d\",\"021b2a8d-daa1-4084-9aa1-db21255c9c1b\",\"3b59c8e5-fec0-485a-a8ba-76ddbcac8f11\",\"7b793185-854b-4740-97b5-4275456eca7a\",\"1e077dbf-98f4-4436-8cee-46da116c06d4\",\"79428928-e680-41fd-9f3c-855e3df1cd62\",\"84a55553-35f4-42c1-822e-3883c717e929\",\"0c3bd482-4df4-4d90-88ac-9163c4083bf3\",\"1427ccc0-72a9-4b3e-b042-a81c7dc4c9e6\",\"b9f738fe-e63b-4da0-abd0-f8239e088178\",\"4b3289e7-1ba4-411a-83b5-e0331a304c0f\",\"93d42656-1f45-408e-ae8b-2a2bc75de203\",\"0d12ac79-8cee-4281-988a-bbc85cec10da\",\"2e2fc9d3-733d-4835-9fc1-675ec283c981\",\"8796db32-22a1-4c10-8e6f-ac2e26065cfe\",\"2db9681d-68f4-4d54-91e0-02b868a4c101\",\"df30db43-9410-4f64-99da-289f14bf5d30\",\"2b821e40-8f54-46ff-8a47-fad8720a987d\",\"0ce02196-0568-403b-8768-b62af45121ea\",\"e10c5379-05ef-47ac-8625-5fa8668591a3\",\"cbb60455-2dd8-4e4c-aad4-b7662b6b0481\",\"9faf95d1-3905-4d2e-a097-f4068b5e9f52\",\"d57f0108-79a4-4a84-96a0-d35ea2a5753e\",\"d327d327-1f90-432d-9213-546bba55be21\",\"6bf9c53a-16f2-424f-8381-0d0d9d65cbdd\",\"19699bf7-919d-4bbf-8e26-0a12563f8259\",\"0ee3ee66-3a31-4620-95c2-e7511d09e842\",\"bc79b22f-ad16-4c3d-b759-3e3638cf283c\",\"dd8c9d1a-8eca-4d8d-aa48-ed0f531e0a2c\",\"ee3aa735-862f-47ab-9b14-2d1af3f66992\",\"4fe76026-4079-422d-b484-61244d2afe71\",\"4f2d1c67-0a28-434e-af96-70db5587dc3b\",\"ed0f5a32-bea9-448a-b273-e4a6fb789821\",\"d4cc1e86-2d66-4c94-8078-d93fe70ab83c\",\"66167af9-0693-4a27-a265-465eee5cf235\",\"bfcbf2b4-7812-4c8c-bae6-366a593fd9bd\",\"0ecf0947-bc0c-4aa6-a2f2-efc9089fd985\",\"9f851e7b-6d47-4112-a3c5-605359e3dba6\",\"11a18503-b094-49e0-8139-42523d8bc822\",\"4b8a754f-4687-430e-89ab-36cc812caf85\",\"edd5dbe2-3f23-4d07-9381-2dd6c43ecdfd\",\"b56adccb-eb6b-403b-9041-853614246f47\",\"3c5ff7de-63b1-4ff2-875a-6b5a602218ef\",\"2224e25b-4019-4c27-b871-11a5d3eea378\",\"f263e22b-dd03-49f0-84c1-f3b5a26c5741\",\"28114f19-94f6-4949-8f1c-9cfef14efb75\",\"b16660af-ad14-4db9-a90f-f753377cc510\",\"63356939-67c8-4a58-9799-6d75d6f88ac2\",\"d303a643-211f-4e9d-a239-12047e12fee4\",\"7324bbdd-d5bd-4d62-9150-42053d8fbaeb\",\"56967fec-ba87-4fe2-98cd-1d31a5092ca1\",\"16c630c2-882e-44bd-bda1-2c837003b399\",\"7ce732cf-67da-4e59-91c1-1afc4adee707\",\"2a58c431-ebc2-49a1-8fb7-4d6194a24ebf\",\"b1c0ee43-b549-41ae-9670-94e1f25f32a1\",\"8f5c1c34-425c-47b9-9650-3de330f1c06d\",\"80d7adb2-c6b2-40fa-98c8-ddf597d557db\",\"23bcfe7e-1a21-45b8-bd14-373c8bf3b689\",\"4b5c2d36-0185-4b44-9fc1-74b76cf9d2d7\",\"f921dbf8-1f56-44b1-ba30-185875f38576\",\"1f683654-3e06-4883-8fef-e7c530358648\",\"74d511c8-289a-4b93-8a88-06077d793c97\",\"016047e7-9d4d-4936-92ef-a541f1ca790c\",\"761696eb-e2c8-4104-a491-803211a54a68\",\"97cc8a85-8e23-4e2b-9304-99f756ae9bff\",\"42ee2b85-6aea-43d7-ade1-1331f132a5c6\",\"cba6caa4-e913-4902-bc71-fd9f79211b3b\",\"75a401de-ec84-4df3-a63b-b39a309f8a2c\",\"1d478685-f731-4e02-b36a-fbc621311fce\",\"216a8d61-aedc-443d-bb8e-531923f66fc7\",\"a4240dde-2ddc-4130-bf23-e392056743bf\",\"c3bf2335-2229-4850-8309-2da2c788d6e4\",\"c1909950-f1ba-4ac6-954a-5ebccbc7dd4b\",\"5b4a5e13-3a57-416c-83dc-1e1389a32005\",\"4091d7e7-a30e-490d-86c7-482a5f217e2e\"]",
+        "grafana/k6:latest",
+        "run",
+        "--local-ips",
+        "127.16.0.1",
+        "scripts/sprint02/qr-load.js"
+      ],
+      "code": 99,
+      "milliseconds": 33966
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2044
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "compose",
+        "-f",
+        "scripts/sprint02/compose.yaml",
+        "exec",
+        "-T",
+        "db",
+        "pg_isready",
+        "-h",
+        "127.0.0.1",
+        "-p",
+        "5432",
+        "-U",
+        "sprint02",
+        "-d",
+        "sprint02_lab"
+      ],
+      "code": 0,
+      "milliseconds": 116
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "compose",
+        "-f",
+        "scripts/sprint02/compose.yaml",
+        "exec",
+        "-T",
+        "redis",
+        "redis-cli",
+        "ping"
+      ],
+      "code": 0,
+      "milliseconds": 91
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1058
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1058
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2051
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1059
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1062
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1059
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2051
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2052
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1061
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2051
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1059
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1052
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2070
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1077
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2052
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2064
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1069
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1060
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2059
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1066
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2051
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2059
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1065
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1061
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1065
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1052
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1052
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2045
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1059
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1052
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2046
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1057
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2051
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1058
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1053
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2050
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1056
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2049
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1055
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2048
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 2047
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "stats",
+        "--no-stream",
+        "--format",
+        "{{json .}}"
+      ],
+      "code": 0,
+      "milliseconds": 1054
+    },
+    {
+      "executable": "/usr/bin/docker",
+      "args": [
+        "run",
+        "--rm",
+        "--network",
+        "host",
+        "--name",
+        "sprint02-k6",
+        "--user",
+        "1001:1001",
+        "--ulimit",
+        "nofile=8192:8192",
+        "-v",
+        "/home/runner/work/Trazabilidad-Agricola-Arquitectura/Trazabilidad-Agricola-Arquitectura:/work",
+        "-w",
+        "/work",
+        "-e",
+        "SPRINT02_INDEPENDENT_HOST=true",
+        "-e",
+        "SPRINT02_BASE_URL=http://127.0.0.1:3302",
+        "-e",
+        "SPRINT02_SOURCE_SHA=6d6fcd426672d9ea174aa97e51b3359e388086e3",
+        "-e",
+        "SPRINT02_PUBLIC_ID=8dd1ce78-c68f-4855-b9f2-6cd05e16a9c3",
+        "-e",
+        "SPRINT02_STAGE=100",
+        "-e",
+        "SPRINT02_TRAFFIC_PROFILE=eq01",
+        "-e",
+        "SPRINT02_PUBLIC_IDS=[\"8dd1ce78-c68f-4855-b9f2-6cd05e16a9c3\",\"d29525bb-0d7a-4d83-9f00-8a3d172465c0\",\"b3b72e9a-f1d3-4c23-991d-db6e77ead997\",\"714cc40b-2a02-4d47-a98d-29353a9934db\",\"b05f26ce-70f3-4497-bdb8-432a954bdfa1\",\"aa81bb08-2e59-4d62-8cd5-b9911c3a2ccb\",\"7139c6f1-08fb-47f6-b74e-9b3bbba699ad\",\"5608d0ea-58c0-4375-9f17-9ef88cf88d31\",\"d1b9b6f3-28ea-4f41-88d2-354b37b497a9\",\"4ddf9431-28da-40d8-8633-3fb9d5bc0f2f\",\"a545422c-64bd-4968-9787-246f7ac2a231\",\"2f2d6b1b-c63c-462f-ae07-2ac82bc31ace\",\"58194ce1-31d8-406b-8d0d-c141b7b9baf8\",\"7461beaa-5eca-4594-8760-e8b12636710d\",\"ee8f01f9-0d3d-4294-b434-8ba9930f53ff\",\"fa9da5de-e02d-4347-918b-0ec3b326a900\",\"54b83692-e1ba-46f2-b08f-5979b68abfcb\",\"15ac91df-b6be-46e9-a39d-7eef057db6b6\",\"f42cf3d1-d099-42b7-aa71-426880492683\",\"f8d9eae9-6c9c-4fa8-a378-31934fe8e26e\",\"1fad06ea-7f59-4273-bb98-58a1fe9bb417\",\"fa40be25-97ab-4b6b-82e0-60aa75e5afcb\",\"6fb7a056-9f84-4444-bf2e-b2f106159d90\",\"b16ae95e-cc50-4cce-98a5-cd304a41a264\",\"1ce9fd4e-afab-4d24-a511-6d60fdc0c20e\",\"ff6bb0f4-4dee-4b5e-b783-3fa340f4267d\",\"021b2a8d-daa1-4084-9aa1-db21255c9c1b\",\"3b59c8e5-fec0-485a-a8ba-76ddbcac8f11\",\"7b793185-854b-4740-97b5-4275456eca7a\",\"1e077dbf-98f4-4436-8cee-46da116c06d4\",\"79428928-e680-41fd-9f3c-855e3df1cd62\",\"84a55553-35f4-42c1-822e-3883c717e929\",\"0c3bd482-4df4-4d90-88ac-9163c4083bf3\",\"1427ccc0-72a9-4b3e-b042-a81c7dc4c9e6\",\"b9f738fe-e63b-4da0-abd0-f8239e088178\",\"4b3289e7-1ba4-411a-83b5-e0331a304c0f\",\"93d42656-1f45-408e-ae8b-2a2bc75de203\",\"0d12ac79-8cee-4281-988a-bbc85cec10da\",\"2e2fc9d3-733d-4835-9fc1-675ec283c981\",\"8796db32-22a1-4c10-8e6f-ac2e26065cfe\",\"2db9681d-68f4-4d54-91e0-02b868a4c101\",\"df30db43-9410-4f64-99da-289f14bf5d30\",\"2b821e40-8f54-46ff-8a47-fad8720a987d\",\"0ce02196-0568-403b-8768-b62af45121ea\",\"e10c5379-05ef-47ac-8625-5fa8668591a3\",\"cbb60455-2dd8-4e4c-aad4-b7662b6b0481\",\"9faf95d1-3905-4d2e-a097-f4068b5e9f52\",\"d57f0108-79a4-4a84-96a0-d35ea2a5753e\",\"d327d327-1f90-432d-9213-546bba55be21\",\"6bf9c53a-16f2-424f-8381-0d0d9d65cbdd\",\"19699bf7-919d-4bbf-8e26-0a12563f8259\",\"0ee3ee66-3a31-4620-95c2-e7511d09e842\",\"bc79b22f-ad16-4c3d-b759-3e3638cf283c\",\"dd8c9d1a-8eca-4d8d-aa48-ed0f531e0a2c\",\"ee3aa735-862f-47ab-9b14-2d1af3f66992\",\"4fe76026-4079-422d-b484-61244d2afe71\",\"4f2d1c67-0a28-434e-af96-70db5587dc3b\",\"ed0f5a32-bea9-448a-b273-e4a6fb789821\",\"d4cc1e86-2d66-4c94-8078-d93fe70ab83c\",\"66167af9-0693-4a27-a265-465eee5cf235\",\"bfcbf2b4-7812-4c8c-bae6-366a593fd9bd\",\"0ecf0947-bc0c-4aa6-a2f2-efc9089fd985\",\"9f851e7b-6d47-4112-a3c5-605359e3dba6\",\"11a18503-b094-49e0-8139-42523d8bc822\",\"4b8a754f-4687-430e-89ab-36cc812caf85\",\"edd5dbe2-3f23-4d07-9381-2dd6c43ecdfd\",\"b56adccb-eb6b-403b-9041-853614246f47\",\"3c5ff7de-63b1-4ff2-875a-6b5a602218ef\",\"2224e25b-4019-4c27-b871-11a5d3eea378\",\"f263e22b-dd03-49f0-84c1-f3b5a26c5741\",\"28114f19-94f6-4949-8f1c-9cfef14efb75\",\"b16660af-ad14-4db9-a90f-f753377cc510\",\"63356939-67c8-4a58-9799-6d75d6f88ac2\",\"d303a643-211f-4e9d-a239-12047e12fee4\",\"7324bbdd-d5bd-4d62-9150-42053d8fbaeb\",\"56967fec-ba87-4fe2-98cd-1d31a5092ca1\",\"16c630c2-882e-44bd-bda1-2c837003b399\",\"7ce732cf-67da-4e59-91c1-1afc4adee707\",\"2a58c431-ebc2-49a1-8fb7-4d6194a24ebf\",\"b1c0ee43-b549-41ae-9670-94e1f25f32a1\",\"8f5c1c34-425c-47b9-9650-3de330f1c06d\",\"80d7adb2-c6b2-40fa-98c8-ddf597d557db\",\"23bcfe7e-1a21-45b8-bd14-373c8bf3b689\",\"4b5c2d36-0185-4b44-9fc1-74b76cf9d2d7\",\"f921dbf8-1f56-44b1-ba30-185875f38576\",\"1f683654-3e06-4883-8fef-e7c530358648\",\"74d511c8-289a-4b93-8a88-06077d793c97\",\"016047e7-9d4d-4936-92ef-a541f1ca790c\",\"761696eb-e2c8-4104-a491-803211a54a68\",\"97cc8a85-8e23-4e2b-9304-99f756ae9bff\",\"42ee2b85-6aea-43d7-ade1-1331f132a5c6\",\"cba6caa4-e913-4902-bc71-fd9f79211b3b\",\"75a401de-ec84-4df3-a63b-b39a309f8a2c\",\"1d478685-f731-4e02-b36a-fbc621311fce\",\"216a8d61-aedc-443d-bb8e-531923f66fc7\",\"a4240dde-2ddc-4130-bf23-e392056743bf\",\"c3bf2335-2229-4850-8309-2da2c788d6e4\",\"c1909950-f1ba-4ac6-954a-5ebccbc7dd4b\",\"5b4a5e13-3a57-416c-83dc-1e1389a32005\",\"4091d7e7-a30e-490d-86c7-482a5f217e2e\"]",
+        "grafana/k6:latest",
+        "run",
+        "--local-ips",
+        "127.16.0.1-127.16.0.100",
+        "scripts/sprint02/qr-load.js"
+      ],
+      "code": 0,
+      "milliseconds": 649655
+    }
+  ],
+  "phases": [
+    {
+      "file": "scripts/sprint02/analyze-postgres.js",
+      "mode": null,
+      "elapsedMilliseconds": 111,
+      "hostCpuBusyPercent": 55.55555555555556,
+      "freeMemoryBytesAfter": 15600476160,
+      "totalMemoryBytes": 16759422976,
+      "scope": "Promedio del host durante todo el subproceso, incluye arranque; no pico ni CPU individual del servidor/generador."
+    },
+    {
+      "file": "scripts/sprint02/compare-cache.js",
+      "mode": "none",
+      "elapsedMilliseconds": 424,
+      "hostCpuBusyPercent": 57.98816568047338,
+      "freeMemoryBytesAfter": 15528792064,
+      "totalMemoryBytes": 16759422976,
+      "scope": "Promedio del host durante todo el subproceso, incluye arranque; no pico ni CPU individual del servidor/generador."
+    },
+    {
+      "file": "scripts/sprint02/compare-cache.js",
+      "mode": "cold",
+      "elapsedMilliseconds": 603,
+      "hostCpuBusyPercent": 52.94117647058824,
+      "freeMemoryBytesAfter": 15537356800,
+      "totalMemoryBytes": 16759422976,
+      "scope": "Promedio del host durante todo el subproceso, incluye arranque; no pico ni CPU individual del servidor/generador."
+    },
+    {
+      "file": "scripts/sprint02/compare-cache.js",
+      "mode": "warm",
+      "elapsedMilliseconds": 454,
+      "hostCpuBusyPercent": 37.07865168539326,
+      "freeMemoryBytesAfter": 15522709504,
+      "totalMemoryBytes": 16759422976,
+      "scope": "Promedio del host durante todo el subproceso, incluye arranque; no pico ni CPU individual del servidor/generador."
+    },
+    {
+      "file": "scripts/sprint02/compare-cache.js",
+      "mode": "degraded",
+      "elapsedMilliseconds": 3474,
+      "hostCpuBusyPercent": 4.985549132947975,
+      "freeMemoryBytesAfter": 15562600448,
+      "totalMemoryBytes": 16759422976,
+      "scope": "Promedio del host durante todo el subproceso, incluye arranque; no pico ni CPU individual del servidor/generador."
+    },
+    {
+      "file": "scripts/sprint02/sync50.js",
+      "mode": null,
+      "elapsedMilliseconds": 643,
+      "hostCpuBusyPercent": 41.035856573705175,
+      "freeMemoryBytesAfter": 15401418752,
+      "totalMemoryBytes": 16759422976,
+      "scope": "Promedio del host durante todo el subproceso, incluye arranque; no pico ni CPU individual del servidor/generador."
+    }
+  ],
+  "stages": [
+    {
+      "profile": "abuse",
+      "stage": "smoke",
+      "sourceIps": "default-route-single-IP",
+      "exitCode": 0,
+      "assessment": {
+        "requests": 38,
+        "throughput": 0.8440732205918557,
+        "p95CorrectMs": 389.91535694999965,
+        "p99CorrectMs": 610.39822919,
+        "limited429": 0,
+        "server5xx": 0,
+        "correctRate": 1,
+        "canAdvance": true,
+        "stopReason": null
+      },
+      "resourceFrames": 15
+    },
+    {
+      "profile": "abuse",
+      "stage": "10",
+      "sourceIps": "default-route-single-IP",
+      "exitCode": 99,
+      "assessment": {
+        "requests": 1471,
+        "throughput": 8.159056150127327,
+        "p95CorrectMs": 1077.7094669,
+        "p99CorrectMs": 1427.5231985600024,
+        "limited429": 1291,
+        "server5xx": 0,
+        "correctRate": 0.12236573759347383,
+        "canAdvance": false,
+        "stopReason": "rate_limit_429"
+      },
+      "resourceFrames": 60
+    },
+    {
+      "profile": "capacity",
+      "stage": "smoke",
+      "sourceIps": "127.16.0.1",
+      "exitCode": 99,
+      "assessment": {
+        "requests": 5,
+        "throughput": 0.1484606556244216,
+        "p95CorrectMs": 2926.7972113999995,
+        "p99CorrectMs": 3510.67354868,
+        "limited429": 0,
+        "server5xx": 0,
+        "correctRate": 1,
+        "canAdvance": false,
+        "stopReason": "latency_budget"
+      },
+      "resourceFrames": 11
+    },
+    {
+      "profile": "eq01",
+      "stage": "100",
+      "sourceIps": "127.16.0.1-127.16.0.100",
+      "exitCode": 0,
+      "verdict": "APROBADO",
+      "assessment": {
+        "requests": 12341,
+        "http200": 12341,
+        "validDto": 12341,
+        "limited429": 0,
+        "server5xx": 0,
+        "server5xxRate": 0,
+        "businessErrors": 0,
+        "transportErrors": 0,
+        "p50CorrectMs": 3.96722,
+        "p95CorrectMs": 249.999235,
+        "p99CorrectMs": 1565.5296184000001,
+        "avgCorrectMs": 68.06983260140993,
+        "maxCorrectMs": 2775.028168,
+        "throughput": 19.003330927567966,
+        "vusMax": 100
+      },
+      "resourceFrames": 216
+    }
+  ],
+  "status": "completed_with_observed_limit",
+  "images": [
+    {
+      "id": "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+      "repoDigests": [
+        "postgres@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328"
+      ]
+    },
+    {
+      "id": "sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2",
+      "repoDigests": [
+        "redis@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2"
+      ]
+    },
+    {
+      "id": "sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e",
+      "repoDigests": [
+        "grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e"
+      ]
+    }
+  ],
+  "node": "v24.22.3",
+  "k6": "k6 v2.4.0 (commit/dd9395906d, go1.27.3, linux/amd64)",
+  "capacityStatus": "stopped_with_observed_limit",
+  "eq01": {
+    "sourceSha": "6d6fcd426672d9ea174aa97e51b3359e388086e3",
+    "startedAt": "2026-12-13T14:21:21.573Z",
+    "endedAt": "2026-12-13T14:32:11.228Z",
+    "config": {
+      "profile": "eq01",
+      "stage": "100",
+      "targetVUs": 100,
+      "rampUpSeconds": 30,
+      "plateauSeconds": 600,
+      "rampDownSeconds": 15,
+      "restSeconds": 5,
+      "thinkTimeSeconds": 5,
+      "minPublicIds": 100,
+      "sampleIntervalSeconds": 3,
+      "localIpsRange": "127.16.0.1-127.16.0.100",
+      "p95LimitMs": 2000,
+      "max5xxRate": 0.01,
+      "maxHostCpuPercent": 70,
+      "maxAppCpuPercent": 80,
+      "maxGeneratorCpuPerCorePercent": 70,
+      "maxGeneratorMemoryPercent": 80,
+      "minFreeDiskRatio": 0.2,
+      "minAvailableMemoryRatio": 0.2
+    },
+    "preflight": {
+      "ok": true,
+      "failures": [],
+      "uniquePublicIds": 100
+    },
+    "sourceIps": "127.16.0.1-127.16.0.100",
+    "observationSummary": {
+      "requests": 12341,
+      "distinctKeys": 100,
+      "distinctVUs": 100,
+      "oneKeyPerVU": true,
+      "trustProxyFalse": true,
+      "socketMatchesIp": true,
+      "statuses": {
+        "200": 12341
+      }
+    },
+    "verdict": "APROBADO",
+    "passed": true,
+    "failedCriteria": [],
+    "criteria": {
+      "sustainedPlateau": true,
+      "p95WithinBudget": true,
+      "server5xxUnderLimit": true,
+      "dtoValidOnSuccess": true,
+      "identityDistributionVerified": true,
+      "resourcesMeasuredAndWithinLimits": true,
+      "noUnexplainedInterruptions": true
+    },
+    "elapsedSeconds": 649.655,
+    "exitCode": 0,
+    "metrics": {
+      "requests": 12341,
+      "http200": 12341,
+      "validDto": 12341,
+      "limited429": 0,
+      "server5xx": 0,
+      "server5xxRate": 0,
+      "businessErrors": 0,
+      "transportErrors": 0,
+      "p50CorrectMs": 3.96722,
+      "p95CorrectMs": 249.999235,
+      "p99CorrectMs": 1565.5296184000001,
+      "avgCorrectMs": 68.06983260140993,
+      "maxCorrectMs": 2775.028168,
+      "throughput": 19.003330927567966,
+      "vusMax": 100
+    },
+    "resources": {
+      "sampleCount": 216,
+      "generatorSampleCount": 216,
+      "maxHostCpuPercent": 4.977664326738996,
+      "maxAppCpuPercent": 5.47808764940239,
+      "maxAppRssKb": 224104,
+      "minAvailableMemoryBytes": 15363796992,
+      "minFreeDiskBytes": 91824840704,
+      "maxGeneratorCpuPercent": 5.38,
+      "maxGeneratorCpuNormalizedPercent": 1.345,
+      "maxGeneratorMemoryPercent": 0.38,
+      "maxGeneratorMemoryUsage": "59.98MiB / 15.61GiB"
+    }
+  },
+  "endedAt": "2026-12-13T14:32:11.283Z"
+}

@@ -101,7 +101,7 @@ Fuente: [run.json](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/run.json).
 
 ## 7. Resultados verificados de EQ-01 (`6d6fcd4`)
 
-Fuentes brutas preservadas: [eq01-summary.json](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/eq01-summary.json), [k6-eq01-100.json](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/k6-eq01-100.json) y [k6-eq01-100.log](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/k6-eq01-100.log).
+Fuentes brutas preservadas: [eq01-summary.json](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/eq01-summary.json), [k6-eq01-100.json](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/k6-eq01-100.json) y [k6-eq01-100.txt](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/k6-eq01-100.txt).
 
 - **Preflight (`validateEq01Preflight`):** `ok = true`, `failures = []`, `uniquePublicIds = 100` (memoria, disco, PostgreSQL 18, Redis 8, `/health` y 4 vCPU verificados antes de iniciar).
 - **Ventana real ejecutada:** `2026-12-13T14:21:21.573Z` → `2026-12-13T14:32:11.228Z` (**`649,655 s`**).
@@ -194,7 +194,7 @@ Los resultados históricos del screening de `2.000 VU` en [docs/06-sprint02/resu
 | --- | ---: | --- |
 | [eq01-summary.json](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/eq01-summary.json) | `2.331` | `6E43BFB3162A1DAD63DB8AE65EFC430CDE069B26F079D245D158D2E586CDE739` |
 | [k6-eq01-100.json](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/k6-eq01-100.json) | `7.241` | `37A114DB831DEF819681267976E6687CB214E30231954A15A17AAB4240F78BCB` |
-| [k6-eq01-100.log](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/k6-eq01-100.log) | `81.064` | `558E91B72AC7A76524CEE717DD8BFDBD5D5BE358B932E64ED6F37EC04A03C4EE` |
+| [k6-eq01-100.txt](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/k6-eq01-100.txt) | `81.064` | `558E91B72AC7A76524CEE717DD8BFDBD5D5BE358B932E64ED6F37EC04A03C4EE` |
 | [traffic-eq01-100.json](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/traffic-eq01-100.json) | `2.922` | `77C166ACFC29CCB91E13AF3FA2B38D2A3AC6F77483DBE5787E73121ED52A452B` |
 | [run.json](evidence/6d6fcd426672d9ea174aa97e51b3359e388086e3/run.json) | `99.787` | `544DD8DD3EC6B2841B96B120FCAF2E0872100521D95FC446FB337DC359FDA9DC` |
 

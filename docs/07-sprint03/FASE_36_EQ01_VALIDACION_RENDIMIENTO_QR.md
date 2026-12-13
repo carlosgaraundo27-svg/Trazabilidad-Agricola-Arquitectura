@@ -2,13 +2,14 @@
 
 - **Proyecto:** TRAZA — Trazabilidad Agrícola
 - **Repositorio oficial:** `https://github.com/carlosgaraundo27-svg/Trazabilidad-Agricola-Arquitectura`
-- **Pull Request:** `#26` (`https://github.com/carlosgaraundo27-svg/Trazabilidad-Agricola-Arquitectura/pull/26`)
-- **Rama:** `feat/sprint03-fase36-eq01-sustained`
-- **Base `main`:** `218503dd1412334820a50453b3b5777e475e5bb6`
-- **Commit medido (código EQ-01):** `6d6fcd426672d9ea174aa97e51b3359e388086e3`
-- **Workflow CI ejecutado:** `49120173203` (`https://github.com/carlosgaraundo27-svg/Trazabilidad-Agricola-Arquitectura/actions/runs/49120173203`, **7/7 `success`**)
-- **Job de laboratorio:** `151099446718` (`laboratory / laboratory`, duración `1.059 s`)
-- **Fecha de ejecución:** `2026-12-13` (`14:21:21Z` – `14:32:11Z`)
+- **Pull Request:** `#26` (`https://github.com/carlosgaraundo27-svg/Trazabilidad-Agricola-Arquitectura/pull/26`) — **`closed / merged`**
+- **Rama integrada:** `feat/sprint03-fase36-eq01-sustained`
+- **Base previa `main`:** `218503dd1412334820a50453b3b5777e475e5bb6`
+- **Commit de código medido (EQ-01):** `6d6fcd426672d9ea174aa97e51b3359e388086e3` (run CI `49120173203`, **7/7 `success`**)
+- **HEAD final del PR #26:** `7a9336868e10a52686d231147b16d2d1b8a2cb9a` (run CI `49124227429`, **7/7 `success`**, SonarCloud PR #26 `OK` `88,8 %`)
+- **Merge commit en `main`:** `ba08111442a3d473e7cede2aa48cc0a47aa74329` (workflow post-merge `49127204327`, documentado por separado en [ENTREGA_FINAL_SPRINT03.md](ENTREGA_FINAL_SPRINT03.md))
+- **Job de laboratorio medido (`6d6fcd4`):** `151099446718` (`laboratory / laboratory`, duración `1.059 s`)
+- **Fecha de ejecución medida:** `2026-12-13` (`14:21:21Z` – `14:32:11Z`)
 
 ---
 

@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { resolvePostgresConfig } from "../../server/db.js";
@@ -14,6 +20,14 @@ import {
   parseTrustProxyHops,
 } from "../../server/http.js";
 import { AppError } from "../../server/shared/errors.js";
+import {
+  parseCliArgs,
+  renderNginxTlsConfig,
+  renderNginxTlsFile,
+  resolveWwwDomain,
+  validateCanonicalDomain,
+  validateHostname,
+} from "../../scripts/render-nginx-tls.js";
 
 const validPublicId = "9aa2f528-ee5c-4c7e-bc1e-28a2beb9704e";
 
@@ -278,6 +292,146 @@ describe("Fase 32 — Endurecimiento HTTP, trust proxy, Cache-Control y secretos
           password: "p",
         }),
       ).toThrow(/REDIS_PORT debe ser un puerto TCP válido/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("Fase 35.0.1 — Nginx HTTP/TLS habilita geolocation=(self) y redirección www canónica sin open redirect", async () => {
+    const httpConf = readFileSync("deploy/nginx.conf", "utf8");
+    const tlsTemplate = readFileSync("deploy/nginx-tls.conf.template", "utf8");
+    const envExample = readFileSync(".env.prod.example", "utf8");
+
+    for (const content of [httpConf, tlsTemplate]) {
+      expect(content).toContain(
+        'add_header Permissions-Policy "geolocation=(self), microphone=(), camera=()" always;',
+      );
+      expect(content).not.toContain("geolocation=()");
+      expect(content).not.toContain("geolocation=*");
+      expect(content).toContain("server_tokens off;");
+      expect(content).toContain("proxy_set_header X-Real-IP $remote_addr;");
+      expect(content).toContain(
+        "proxy_set_header X-Forwarded-For $remote_addr;",
+      );
+      expect(content).not.toContain("trazaagricola.com");
+    }
+    expect(envExample).not.toContain("trazaagricola.com");
+    expect(tlsTemplate).toContain("ssl_protocols TLSv1.2 TLSv1.3;");
+    expect(tlsTemplate).toContain("ssl_session_tickets off;");
+    expect(tlsTemplate).toContain("ssl_reject_handshake on;");
+    expect(tlsTemplate).toContain(
+      'add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;',
+    );
+    expect(tlsTemplate).toContain(
+      "return 301 https://{{CANONICAL_DOMAIN}}$request_uri;",
+    );
+    expect(tlsTemplate).not.toMatch(/return\s+30[1278]\s+[^;]*\$host\b/i);
+
+    expect(validateHostname("TRAZA.EXAMPLE.TEST")).toBe("traza.example.test");
+    expect(validateCanonicalDomain("traza.example.test")).toBe(
+      "traza.example.test",
+    );
+    expect(resolveWwwDomain("traza.example.test")).toBe(
+      "www.traza.example.test",
+    );
+    expect(
+      resolveWwwDomain("traza.example.test", "portal.traza.example.test"),
+    ).toBe("portal.traza.example.test");
+
+    for (const bad of [
+      null,
+      "",
+      "localhost",
+      "traza.local",
+      "127.0.0.1",
+      "192.168.1.1",
+      "traza.123",
+      "bad domain.test",
+      "traza.example.test;return 200;",
+      "https://traza.example.test",
+      "a".repeat(250) + ".test",
+    ]) {
+      expect(() => validateHostname(bad)).toThrow();
+    }
+    expect(() => validateCanonicalDomain("www.traza.example.test")).toThrow(
+      /sin prefijo www/,
+    );
+    expect(() =>
+      resolveWwwDomain("traza.example.test", "traza.example.test"),
+    ).toThrow(/no puede ser igual/);
+
+    const rendered = renderNginxTlsConfig(tlsTemplate, {
+      canonicalDomain: "traza.example.test",
+    });
+    expect(rendered).toContain(
+      "server_name traza.example.test www.traza.example.test;",
+    );
+    expect(rendered).toContain("server_name www.traza.example.test;");
+    expect(rendered).toContain("server_name traza.example.test;");
+    expect(rendered).toContain(
+      "return 301 https://traza.example.test$request_uri;",
+    );
+    expect(rendered).toContain("proxy_set_header Host traza.example.test;");
+    expect(rendered).not.toMatch(/\{\{[A-Z0-9_]+\}\}|<TU_DOMINIO>/);
+
+    expect(() =>
+      renderNginxTlsConfig("", { canonicalDomain: "traza.example.test" }),
+    ).toThrow(/está vacía/);
+    expect(() =>
+      renderNginxTlsConfig("server { listen 8080; }", {
+        canonicalDomain: "traza.example.test",
+      }),
+    ).toThrow(/debe declarar/);
+    expect(() =>
+      renderNginxTlsConfig(
+        "server_name {{CANONICAL_DOMAIN}} {{WWW_DOMAIN}} {{EXTRA}};",
+        { canonicalDomain: "traza.example.test" },
+      ),
+    ).toThrow(/placeholders sin sustituir/);
+    expect(() =>
+      renderNginxTlsConfig(
+        "server_name {{CANONICAL_DOMAIN}} {{WWW_DOMAIN}}; return 301 https://$host$request_uri;",
+        { canonicalDomain: "traza.example.test" },
+      ),
+    ).toThrow(/prohibido usar \$host/);
+
+    expect(
+      parseCliArgs([
+        "--template",
+        "deploy/nginx-tls.conf.template",
+        "--canonical",
+        "traza.example.test",
+        "--www",
+        "www.traza.example.test",
+        "--output",
+        "out.conf",
+      ]),
+    ).toEqual({
+      templatePath: "deploy/nginx-tls.conf.template",
+      canonicalDomain: "traza.example.test",
+      wwwDomain: "www.traza.example.test",
+      outputPath: "out.conf",
+    });
+    expect(() => parseCliArgs(["--unknown"])).toThrow(/no reconocido/);
+
+    const dir = mkdtempSync(path.join(tmpdir(), "traza-nginx-render-"));
+    try {
+      const outFile = path.join(dir, "nginx-prod.conf");
+      const meta = await renderNginxTlsFile({
+        canonicalDomain: "traza.example.test",
+        outputPath: outFile,
+      });
+      expect(meta).toEqual({
+        canonicalDomain: "traza.example.test",
+        wwwDomain: "www.traza.example.test",
+        outputPath: outFile,
+      });
+      expect(readFileSync(outFile, "utf8")).toContain(
+        "return 301 https://traza.example.test$request_uri;",
+      );
+      await expect(
+        renderNginxTlsFile({ canonicalDomain: "traza.example.test" }),
+      ).rejects.toThrow(/outputPath es obligatorio/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

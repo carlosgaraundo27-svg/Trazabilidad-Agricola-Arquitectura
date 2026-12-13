@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { resolvePostgresConfig } from "../../server/db.js";
@@ -15,6 +21,7 @@ import {
   NO_STORE_CACHE_CONTROL,
 } from "../../server/http.js";
 import { AppError } from "../../server/shared/errors.js";
+import { renderNginxTlsConfig } from "../../scripts/render-nginx-tls.js";
 
 const validPublicId = "9aa2f528-ee5c-4c7e-bc1e-28a2beb9704e";
 
@@ -351,4 +358,32 @@ test("resolveRedisClientOptions y resolveRedisConfigFromEnv: soportan URL, archi
     "redis://redis:6379",
   );
   assert.equal(resolveRedisClientOptions(undefined), null);
+});
+
+test("Nginx HTTP y TLS: Permissions-Policy geolocation=(self) y redirección www sin open redirect", () => {
+  const httpConf = readFileSync("deploy/nginx.conf", "utf8");
+  const tlsTemplate = readFileSync("deploy/nginx-tls.conf.template", "utf8");
+
+  assert.match(
+    httpConf,
+    /add_header Permissions-Policy "geolocation=\(self\), microphone=\(\), camera=\(\)" always;/,
+  );
+  assert.doesNotMatch(httpConf, /geolocation=\(\)/);
+  assert.match(
+    tlsTemplate,
+    /add_header Permissions-Policy "geolocation=\(self\), microphone=\(\), camera=\(\)" always;/,
+  );
+  assert.doesNotMatch(tlsTemplate, /geolocation=\(\)/);
+  assert.doesNotMatch(tlsTemplate, /return\s+30[1278]\s+[^;]*\$host\b/i);
+
+  const rendered = renderNginxTlsConfig(tlsTemplate, {
+    canonicalDomain: "traza.example.test",
+  });
+  assert.match(
+    rendered,
+    /return 301 https:\/\/traza\.example\.test\$request_uri;/,
+  );
+  assert.match(rendered, /listen 8080 default_server;/);
+  assert.match(rendered, /listen 8443 ssl default_server;/);
+  assert.match(rendered, /ssl_reject_handshake on;/);
 });
